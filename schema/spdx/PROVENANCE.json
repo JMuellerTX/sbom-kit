@@ -1,0 +1,33 @@
+{
+ "description": "License data used by license_choice() in scripts/sbom_generator_common.py: a license text becomes license.id only when it is an SPDX license id the CycloneDX 1.6 schema accepts; other SPDX ids and valid SPDX expressions become expression; everything else becomes license.name. The tests bind every sha256 below to the file next to it.",
+ "files": {
+  "licenses.json": {
+   "source": "https://github.com/spdx/license-list-data/blob/v3.29.0/json/licenses.json",
+   "download_url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/licenses.json",
+   "release": "v3.29.0 (released 2026-09-16, licenseListVersion 3.29.0)",
+   "license": "CC0-1.0 (SPDX License List data)",
+   "verification": "git blob sha1 equals the sha GitHub reports for json/licenses.json at tag v3.29.0 (the repository publishes no checksum file)",
+   "git_blob_sha1": "79ca1b1f6792d599d4fc680782e1f81f5923b636",
+   "sha256": "47d1cc681abe31166b342b6cc4aab13a6ba8ea5c48794697fe3bf8b1dbaf509a",
+   "size": 339359,
+   "retrieved": "2026-11-29"
+  },
+  "exceptions.json": {
+   "source": "https://github.com/spdx/license-list-data/blob/v3.29.0/json/exceptions.json",
+   "download_url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.29.0/json/exceptions.json",
+   "release": "v3.29.0",
+   "license": "CC0-1.0 (SPDX License List data)",
+   "verification": "git blob sha1 equals the sha GitHub reports for json/exceptions.json at tag v3.29.0",
+   "git_blob_sha1": "ff15183baf7105f9b5747539950018bec7e43ada",
+   "sha256": "59ee7c150de521d635cbf9367b8cf543b8da6781ea3ac1c073d305524f84ada2",
+   "size": 41420,
+   "retrieved": "2026-11-29"
+  },
+  "cyclonedx16_unknown_license_ids.json": {
+   "source": "derived by the kit from licenses.json above",
+   "method": "all 740 licenseId values written as license.id into one CycloneDX 1.6 BOM, validated with cyclonedx-cli 0.27.2 validate --input-version v1_6 --fail-on-errors; the 81 rejected ids are listed (the accepted 659 are exactly the SPDX ids in the enum of CycloneDX specification schema/spdx.schema.json at tag 1.6.1)",
+   "validator_sha256": "bb26bb56293ebe6f08fa63d2bf50653fc6b180174fded975c81ac96ac192a7db",
+   "sha256": "0e0bee985fe2c873013bb2832228ac09f4d1173ce78c052ea6b7cb0c59eb62cf"
+  }
+ }
+}

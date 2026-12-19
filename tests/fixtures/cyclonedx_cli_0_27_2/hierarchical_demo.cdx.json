@@ -1,0 +1,127 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:47c943b7-4f2d-477c-bd99-e4741dfb95d0",
+  "version": 1,
+  "metadata": {
+    "tools": {},
+    "component": {
+      "type": "application",
+      "bom-ref": "DemoPolyglotApp@1.2.3",
+      "name": "DemoPolyglotApp",
+      "version": "1.2.3"
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "DemoPolyglotApp-cpp@1.2.3:subsystem-cpp-root",
+      "name": "DemoPolyglotApp-cpp",
+      "version": "1.2.3",
+      "purl": "pkg:generic/DemoPolyglotApp-cpp@1.2.3",
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "DemoPolyglotApp-cpp@1.2.3:pkg:generic/DemoPolyglotAppCore@1.2.3",
+          "name": "DemoPolyglotAppCore",
+          "version": "1.2.3",
+          "purl": "pkg:generic/DemoPolyglotAppCore@1.2.3",
+          "properties": [
+            {
+              "name": "bsi:component:filename",
+              "value": "dist/ExampleApp.exe"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "demo-polyglot-ui@1.2.3:subsystem-ui-root",
+      "name": "demo-polyglot-ui",
+      "version": "1.2.3",
+      "purl": "pkg:npm/demo-polyglot-ui@1.2.3",
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "demo-polyglot-ui@1.2.3:pkg:npm/example-dual-licensed-lib@1.2.3",
+          "supplier": {
+            "name": "Example OSS Maintainers"
+          },
+          "name": "example-dual-licensed-lib",
+          "version": "1.2.3",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "licenses": [
+            {
+              "expression": "GPL-2.0-only OR MIT"
+            }
+          ],
+          "purl": "pkg:npm/example-dual-licensed-lib@1.2.3",
+          "properties": [
+            {
+              "name": "syft:location:0:path",
+              "value": "frontend/package-lock.json"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "DemoPolyglotApp-cpp@1.2.3:subsystem-cpp-root",
+      "dependsOn": [
+        "DemoPolyglotApp-cpp@1.2.3:pkg:generic/DemoPolyglotAppCore@1.2.3"
+      ]
+    },
+    {
+      "ref": "DemoPolyglotApp-cpp@1.2.3:pkg:generic/DemoPolyglotAppCore@1.2.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "demo-polyglot-ui@1.2.3:subsystem-ui-root",
+      "dependsOn": [
+        "demo-polyglot-ui@1.2.3:pkg:npm/example-dual-licensed-lib@1.2.3"
+      ]
+    },
+    {
+      "ref": "demo-polyglot-ui@1.2.3:pkg:npm/example-dual-licensed-lib@1.2.3",
+      "dependsOn": []
+    },
+    {
+      "ref": "DemoPolyglotApp@1.2.3",
+      "dependsOn": [
+        "DemoPolyglotApp-cpp@1.2.3:subsystem-cpp-root",
+        "demo-polyglot-ui@1.2.3:subsystem-ui-root"
+      ]
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2026-0001",
+      "source": {
+        "name": "NVD"
+      },
+      "description": "Synthetic embedded vulnerability entry to demonstrate stripping by merge_sboms.py and enrich_sbom.py per BSI TR-03183-2 \u00A73.1."
+    }
+  ],
+  "declarations": {
+    "assessors": [],
+    "attestations": [],
+    "claims": [],
+    "evidence": [],
+    "targets": {
+      "organizations": [],
+      "components": [],
+      "services": []
+    }
+  },
+  "definitions": {
+    "standards": []
+  }
+}

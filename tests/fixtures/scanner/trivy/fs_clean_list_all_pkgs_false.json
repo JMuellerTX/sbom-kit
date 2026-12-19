@@ -1,0 +1,17 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a22872-1f8a-7ef7-b89a-4d8a65194f08",
+  "CreatedAt": "2026-11-29T18:54:57.5469809+01:00",
+  "ArtifactName": "t_clean",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "requirements.txt",
+      "Class": "lang-pkgs",
+      "Type": "pip"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "vulnerabilities": [
+    {
+      "severity": "High",
+      "impactedPackageName": "requests",
+      "impactedPackageVersion": "2.19.0",
+      "impactedPackageType": "pypi",
+      "components": [{"name": "requests", "version": "2.19.0"}],
+      "summary": "Requests Authorization header leak",
+      "applicable": "Not Covered",
+      "fixedVersions": ["[2.20.0]"],
+      "cves": [{"id": "CVE-2018-18074", "cvssV3": "7.5"}],
+      "issueId": "XRAY-000001",
+      "references": [],
+      "impactPaths": [[{"name": "requests", "version": "2.19.0"}]],
+      "jfrogResearchInformation": null
+    }
+  ],
+  "securityViolations": null,
+  "licensesViolations": null,
+  "licenses": null,
+  "operationalRiskViolations": null,
+  "secrets": null,
+  "services": null,
+  "iac": null,
+  "sast": null,
+  "secretsViolations": null,
+  "servicesViolations": null,
+  "iacViolations": null,
+  "sastViolations": null,
+  "maliciousCode": null,
+  "errors": null,
+  "scansStatus": {}
+}

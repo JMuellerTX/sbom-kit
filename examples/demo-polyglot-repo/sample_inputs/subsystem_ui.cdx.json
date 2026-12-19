@@ -1,0 +1,57 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:11111111-2222-4333-8444-555555555552",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "bom-ref": "subsystem-ui-root",
+      "type": "application",
+      "name": "demo-polyglot-ui",
+      "version": "1.2.3",
+      "purl": "pkg:npm/demo-polyglot-ui@1.2.3"
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:npm/example-dual-licensed-lib@1.2.3",
+      "type": "library",
+      "name": "example-dual-licensed-lib",
+      "version": "1.2.3",
+      "purl": "pkg:npm/example-dual-licensed-lib@1.2.3",
+      "hashes": [
+        {
+          "alg": "SHA-512",
+          "content": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "supplier": {
+        "name": "Example OSS Maintainers"
+      },
+      "licenses": [
+        {
+          "expression": "GPL-2.0-only OR MIT"
+        }
+      ],
+      "properties": [
+        {
+          "name": "syft:location:0:path",
+          "value": "frontend/package-lock.json"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "subsystem-ui-root",
+      "dependsOn": [
+        "pkg:npm/example-dual-licensed-lib@1.2.3"
+      ]
+    },
+    {
+      "ref": "pkg:npm/example-dual-licensed-lib@1.2.3",
+      "dependsOn": []
+    }
+  ]
+}

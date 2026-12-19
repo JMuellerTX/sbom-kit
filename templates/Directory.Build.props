@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Early MSBuild evaluation defaults for Visual Studio < 2026 (VS 2022 / MSVC v143)
+    compatibility with Orbit 1.43.
+    Visual Studio 2026 (18.x) introduces PlatformToolset v145, which is NOT covered by
+    the Orbit 1.43 license and causes MSB8020 or ABI/STL mismatches with v143 binaries.
+
+    NOTE ON MSBUILD EVALUATION ORDER:
+      Directory.Build.props is evaluated BEFORE individual .vcxproj files. If a .vcxproj
+      explicitly declares <PlatformToolset>v145</PlatformToolset>, that value overwrites
+      this default. Pair this file with Directory.Build.targets (late evaluation), which
+      runs CheckOrbitToolsetCompatibility to block v145 / VCToolsVersion 14.5x builds.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj'">
+    <PlatformToolset Condition="'$(PlatformToolset)' == ''">v143</PlatformToolset>
+    <PreferredToolArchitecture Condition="'$(PreferredToolArchitecture)' == ''">x64</PreferredToolArchitecture>
+  </PropertyGroup>
+</Project>

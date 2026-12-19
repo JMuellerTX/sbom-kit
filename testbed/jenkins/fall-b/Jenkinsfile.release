@@ -1,0 +1,122 @@
+// Fall B, job 2 of 2 (testbed): simulates the Orbit release side.
+// Downloads binaries + parts/*.cdx.json from staging, "orbit sign" (testbed mock identical to
+// mock-orbit-lib signing.digitalSignSHA256: changes the binary), and only THEN merge/enrich (final
+// SHA-512), compliance, hygiene, cosign (offline), hard gate, release-repo upload, Dependency-Track
+// and the release event to the mock release portal (radar_events.jsonl).
+// The Windows v143 agent of the research note is not part of this Linux-only testbed run.
+pipeline {
+  agent { label 'sbom && linux' }
+  options { timestamps(); skipDefaultCheckout(true); disableConcurrentBuilds() }
+  parameters {
+    string(name: 'STAGING_BUILD', defaultValue: '', trim: true, description: 'Build number of 01-build-sim-teamcity')
+    string(name: 'REPO_MODE', defaultValue: 'nexus', trim: true, description: 'nexus or dir (see repo.sh)')
+  }
+  environment {
+    REPO_DIR = '/home/jenkins/agent/sbomkit-repo-store'
+    NEXUS = 'http://nexus:8081'
+    PRODUCT = 'DemoPolyglotApp'
+    RADAR = 'http://mock-radar:8084'
+    DTRACK = 'http://dtrack-apiserver:8080'
+  }
+  stages {
+    stage('Checkout kit + product metadata') {
+      steps {
+        // R4-F1: post { always } archives these paths; outputs of an earlier release build must not be archived as this
+        // build's evidence when it stops early (e.g. STAGING_BUILD missing)
+        sh 'rm -rf out staging radar.json signed.sha512'
+        script { if (!params.STAGING_BUILD) { error 'STAGING_BUILD is required' } }
+        dir('kit') { git url: 'file:///srv/git/sbom-kit.git', branch: 'main' }
+        dir('src') { git url: 'file:///srv/git/demo-polyglot-repo.git', branch: 'main' }
+        dir('fb') { git url: 'file:///srv/git/fall-b-pipelines.git', branch: 'main' }
+      }
+    }
+    stage('Download from staging') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'sbomkit-dummy-nexus', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+          sh '''
+            set -eu
+            rm -rf staging
+            bash fb/repo.sh get-tree sbomkit-staging "$PRODUCT/$STAGING_BUILD" staging
+            n=$(find staging -type f | wc -l)
+            echo "STAGING_DOWNLOADED: $n file(s) for build $STAGING_BUILD (REPO_MODE=$REPO_MODE)"
+            test "$n" -gt 0
+            ls -l staging/dist staging/parts
+          '''
+        }
+      }
+    }
+    stage('orbit sign (mock)') {
+      steps {
+        sh '''
+          set -eu
+          f=staging/dist/ExampleApp.exe
+          before=$(sha512sum "$f" | cut -d' ' -f1)
+          printf "\\nORBIT_MOCK_SIG\\n" >> "$f"
+          after=$(sha512sum "$f" | cut -d' ' -f1)
+          echo "ORBIT_SIGN_MOCK: $f sha512 before=$before after=$after"
+          test "$before" != "$after"
+          echo "$after" > signed.sha512
+        '''
+      }
+    }
+    stage('Merge, enrich, verify, sign, hard gate') {
+      steps {
+        withCredentials([file(credentialsId: 'sbomkit-dummy-cosign-key', variable: 'COSIGN_KEY'),
+                         string(credentialsId: 'sbomkit-dummy-cosign-password', variable: 'COSIGN_PASSWORD')]) {
+          sh '''
+            set -eu
+            bash kit/scripts/run_sbom_pipeline.sh --repo-root src --manifest src/.sbom/manifest.json \
+              --out-dir out --dist-dir staging/dist --artifact staging/dist/ExampleApp.exe \
+              --skip-subsystem-sbom --input-parts-dir staging/parts --offline-grype-db --mode hard --ci jenkins --clean
+            python3 - <<'PY'
+import json
+b = json.load(open("out/product.cdx.json"))
+h = [x["content"] for x in b["metadata"]["component"].get("hashes", []) if x["alg"] == "SHA-512"]
+s = open("signed.sha512").read().strip()
+print("ROOT_SHA512_AFTER_SIGN_MATCH:", h == [s], h, s)
+raise SystemExit(0 if h == [s] else 1)
+PY
+            python3 kit/scripts/enforce_gate.py --report out/gate-report.json --mode hard --ci jenkins
+          '''
+        }
+      }
+    }
+    stage('Release repo + Dependency-Track + release portal') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'sbomkit-dummy-nexus', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS'),
+                         string(credentialsId: 'sbomkit-dummy-dtrack-api-key', variable: 'DTRACK_API_KEY')]) {
+          sh '''
+            set -eu
+            # E1 (decision 2026-12-02): nothing leaves the build when the policy gate of this run ends with exit 2 (the
+            # hard gate above stops the build already; this also holds for a restart of this stage alone): exit 2 with a
+            # PUBLISH_REFUSED_ line, before any upload below
+            python3 kit/scripts/sbom_run_state.py publish-check --out-dir out --gate-hard 1
+            ver=$(tr -d '[:space:]' < src/build/version.txt)
+            relpath="$PRODUCT/$ver/$BUILD_NUMBER"
+            rel="sbomkit-release/$relpath"
+            n=0
+            for f in staging/dist/ExampleApp.exe out/product.cdx.json out/product.cdx.json.sig out/product.vex.json out/gate-report.json; do
+              bash fb/repo.sh put sbomkit-release "$relpath/$(basename "$f")" "$f"; n=$((n+1))
+            done
+            echo "RELEASE_REPO_UPLOADED: $n file(s) to $rel (REPO_MODE=$REPO_MODE)"
+            vex=""; [ -f out/product.cdx.vex.json ] && vex="--vex out/product.cdx.vex.json"
+            # testbed only: the Dependency-Track container is reached over plain http inside the compose network;
+            # without --allow-insecure-http (SBOMKIT_DT_ALLOW_INSECURE_HTTP=1) the upload refuses http:// with exit 2
+            python3 kit/scripts/upload_dependency_track.py --sbom out/product.cdx.json --project-name "$PRODUCT" \
+              --project-version "$ver" --dt-url "$DTRACK" --allow-insecure-http --api-key-env DTRACK_API_KEY $vex --wait --poll-timeout 300
+            python3 - "$ver" "$rel" <<'PY' > radar.json
+import json, sys
+g = json.load(open("out/gate-report.json"))
+print(json.dumps({"product": "DemoPolyglotApp", "version": sys.argv[1], "sbom_url": sys.argv[2] + "/product.cdx.json",
+                  "sha512": open("signed.sha512").read().strip(), "gate": g.get("summary"),
+                  "staging_build": __import__("os").environ["STAGING_BUILD"], "release_build": __import__("os").environ["BUILD_NUMBER"]}))
+PY
+            curl -fsS -H 'Content-Type: application/json' --data @radar.json "$RADAR/api/v1/releases"; echo
+            echo "RADAR_EVENT_SENT"
+          '''
+        }
+      }
+    }
+  }
+  post { always { archiveArtifacts artifacts: 'out/**, staging/parts/**, radar.json, signed.sha512', allowEmptyArchive: true } }
+}

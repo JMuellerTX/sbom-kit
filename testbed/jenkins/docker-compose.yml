@@ -1,0 +1,188 @@
+# SBOM Enterprise Kit - local Jenkins testbed.
+# Start/stop only through up.ps1 / down.ps1 (they pin the project name and the working directory).
+# Default services: Jenkins LTS controller + one Linux WebSocket agent (~2.5 GB RAM).
+# Optional profiles (off by default):
+#   deptrack  OWASP Dependency-Track API + UI      (~4 GB RAM)
+#   repo      Sonatype Nexus Repository CE         (~2.5 GB RAM)
+#   git       Gitea git server                     (~0.3 GB RAM)
+#   mocks     release/QA portal webhook stub       (~0.1 GB RAM)
+#   setup     one-shot cosign test-key generation  (used by up.ps1)
+# All images are pinned by tag and index digest (recorded 2026-11-28 from Docker Hub).
+name: sbomkit
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  jenkins:
+    build:
+      context: ./controller
+    container_name: sbomkit-jenkins
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      JAVA_OPTS: >-
+        -Xms256m -Xmx768m
+        -Djenkins.install.runSetupWizard=false
+        -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true
+      CASC_JENKINS_CONFIG: /var/jenkins_home/casc-config
+      SBOMKIT_ADMIN_USER: ${SBOMKIT_ADMIN_USER:?run up.ps1 (creates .env)}
+      SBOMKIT_ADMIN_PASSWORD: ${SBOMKIT_ADMIN_PASSWORD:?run up.ps1 (creates .env)}
+      SBOMKIT_COSIGN_PASSWORD: ${SBOMKIT_COSIGN_PASSWORD:?run up.ps1 (creates .env)}
+      SBOMKIT_DTRACK_API_KEY: ${SBOMKIT_DTRACK_API_KEY:-dummy-replace-with-dtrack-ui-key}
+      SBOMKIT_NEXUS_PASSWORD: ${SBOMKIT_NEXUS_PASSWORD:-dummy-testbed-nexus-NOT-A-SECRET}
+      SBOMKIT_JENKINS_PORT: ${SBOMKIT_JENKINS_PORT:-18080}
+    ports:
+      - "127.0.0.1:${SBOMKIT_JENKINS_PORT:-18080}:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./casc:/var/jenkins_home/casc-config:ro
+      - ./.work/git:/srv/git:ro
+      - secrets:/run/sbomkit-secrets:ro
+    mem_limit: 1536m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8080/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  agent-linux:
+    build:
+      context: ../..
+      dockerfile: testbed/jenkins/agent-linux/Dockerfile
+    container_name: sbomkit-agent-linux-1
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      jenkins:
+        condition: service_healthy
+    environment:
+      JENKINS_URL: http://jenkins:8080
+      JENKINS_AGENT_NAME: linux-docker-1
+      JENKINS_AGENT_WORKDIR: /home/jenkins/agent
+      JAVA_OPTS: -Xmx256m
+      SBOMKIT_ADMIN_USER: ${SBOMKIT_ADMIN_USER:?run up.ps1 (creates .env)}
+      SBOMKIT_ADMIN_PASSWORD: ${SBOMKIT_ADMIN_PASSWORD:?run up.ps1 (creates .env)}
+    volumes:
+      - agent_work:/home/jenkins/agent
+      # B7 (Jenkins-Nachlauf 2026-11-30): the inbound-agent image declares VOLUME /home/jenkins/.jenkins as well; without
+      # a named volume every start left an anonymous volume behind that down.ps1 (compose down without -v) never removes
+      - agent_remoting:/home/jenkins/.jenkins
+      - grype_db:/home/jenkins/.cache/grype
+      - ./.work/git:/srv/git:ro
+    mem_limit: 2g
+
+  keygen:
+    profiles: ["setup"]
+    build:
+      context: ../..
+      dockerfile: testbed/jenkins/agent-linux/Dockerfile
+    container_name: sbomkit-keygen
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["test -s /secrets/cosign.key || cosign generate-key-pair --output-key-prefix cosign"]
+    working_dir: /secrets
+    environment:
+      COSIGN_PASSWORD: ${SBOMKIT_COSIGN_PASSWORD:?run up.ps1 (creates .env)}
+    volumes:
+      - secrets:/secrets
+
+  dtrack-apiserver:
+    profiles: ["deptrack"]
+    image: dependencytrack/apiserver:4.14.7@sha256:a936a5560df5647db11942775941d5f9e3d84eac5dab7848fd3f2b2165cf0e7e
+    container_name: sbomkit-dtrack-api
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      ALPINE_DATABASE_MODE: embedded
+      EXTRA_JAVA_OPTIONS: -Xmx3g
+    ports:
+      - "127.0.0.1:${SBOMKIT_DTRACK_API_PORT:-18083}:8080"
+    volumes:
+      - dtrack_data:/data
+    mem_limit: 4g
+
+  dtrack-frontend:
+    profiles: ["deptrack"]
+    image: dependencytrack/frontend:4.14.7@sha256:3ca8ca16bce633525a12b535803cc046a0870dfb6ea0c78904e9b130534bf696
+    container_name: sbomkit-dtrack-ui
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      - dtrack-apiserver
+    environment:
+      API_BASE_URL: http://localhost:${SBOMKIT_DTRACK_API_PORT:-18083}
+    ports:
+      - "127.0.0.1:${SBOMKIT_DTRACK_UI_PORT:-18082}:8080"
+    mem_limit: 256m
+
+  nexus:
+    profiles: ["repo"]
+    image: sonatype/nexus3:3.98.3@sha256:53ca1dc9580a3b616814694a28801bbf59c5e5423ad2d9b41e88cf93962c26b0
+    container_name: sbomkit-nexus
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: -Xms512m -Xmx1536m -XX:MaxDirectMemorySize=1g
+    ports:
+      - "127.0.0.1:${SBOMKIT_NEXUS_PORT:-18081}:8081"
+    volumes:
+      - nexus_data:/nexus-data
+    mem_limit: 2560m
+
+  gitea:
+    profiles: ["git"]
+    image: gitea/gitea:28.4.0@sha256:aa90e8f00b755b0d665214ab9c14447ea44d3190dbe6b6d0cb46cd9c4f55d309
+    container_name: sbomkit-gitea
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__server__ROOT_URL: http://localhost:${SBOMKIT_GITEA_PORT:-13000}/
+      GITEA__security__INSTALL_LOCK: "false"
+    ports:
+      - "127.0.0.1:${SBOMKIT_GITEA_PORT:-13000}:3000"
+    volumes:
+      - gitea_data:/data
+    mem_limit: 512m
+
+  mock-radar:
+    profiles: ["mocks"]
+    build:
+      context: ./mock-radar
+    container_name: sbomkit-mock-radar
+    restart: unless-stopped
+    logging: *default-logging
+    ports:
+      - "127.0.0.1:${SBOMKIT_RADAR_PORT:-18084}:8084"
+    volumes:
+      - mock_radar_data:/app/data
+    mem_limit: 256m
+
+networks:
+  default:
+    name: sbomkit-net
+
+volumes:
+  jenkins_home:
+    name: sbomkit-jenkins-home
+  agent_work:
+    name: sbomkit-agent-work
+  agent_remoting:
+    name: sbomkit-agent-remoting
+  grype_db:
+    name: sbomkit-grype-db
+  secrets:
+    name: sbomkit-secrets
+  dtrack_data:
+    name: sbomkit-dtrack-data
+  nexus_data:
+    name: sbomkit-nexus-data
+  gitea_data:
+    name: sbomkit-gitea-data
+  mock_radar_data:
+    name: sbomkit-mock-radar-data

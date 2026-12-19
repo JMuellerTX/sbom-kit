@@ -1,0 +1,62 @@
+// Fall B, job 1 of 2 (testbed): simulates the TeamCity build side.
+// Builds subsystem SBOM parts + ship hygiene on the unbundled staging tree, uploads binaries and
+// parts/*.cdx.json to the Nexus raw staging repository (staging/<product>/<build>/) and triggers job 2.
+// Testbed only: DUMMY credentials, local Nexus, no customer data.
+pipeline {
+  agent { label 'sbom && linux' }
+  options { timestamps(); skipDefaultCheckout(true); disableConcurrentBuilds() }
+  parameters { choice(name: 'REPO_MODE', choices: ['nexus', 'dir'], description: 'nexus = Nexus raw repos; dir = directory store on the agent (when the Nexus CE EULA is not accepted)') }
+  environment {
+    NEXUS = 'http://nexus:8081'
+    PRODUCT = 'DemoPolyglotApp'
+    REPO_DIR = '/home/jenkins/agent/sbomkit-repo-store'
+  }
+  stages {
+    stage('Checkout kit + product') {
+      steps {
+        dir('kit') { git url: 'file:///srv/git/sbom-kit.git', branch: 'main' }
+        dir('src') { git url: 'file:///srv/git/demo-polyglot-repo.git', branch: 'main' }
+        dir('fb') { git url: 'file:///srv/git/fall-b-pipelines.git', branch: 'main' }
+      }
+    }
+    stage('Subsystem SBOM parts + hygiene') {
+      steps {
+        sh '''
+          set -eu
+          rm -rf out && mkdir -p out/cfg out/parts
+          python3 kit/scripts/validate_manifest.py --manifest src/.sbom/manifest.json
+          python3 kit/scripts/compile_exclusions.py --manifest src/.sbom/manifest.json --out-dir out/cfg
+          python3 kit/scripts/generate_subsystem_sboms.py --repo-root src --config-dir out/cfg --out-dir out/parts \
+            --manifest src/.sbom/manifest.json --allow-syft-fallback
+          # 'set -e' ends the stage on exit 1 (finding) and exit 2 (nothing verified: e.g. a container the check cannot
+          # open, an empty dist, no legacy reference); no build is uploaded or released after either
+          python3 kit/scripts/verify_ship_hygiene.py --manifest src/.sbom/manifest.json --dist-dir src/dist --repo-root src \
+            --out out/ship_check.json
+          ls out/parts/*.cdx.json
+        '''
+      }
+    }
+    stage('Upload to staging') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'sbomkit-dummy-nexus', usernameVariable: 'NX_USER', passwordVariable: 'NX_PASS')]) {
+          sh '''
+            set -eu
+            n=0
+            for f in src/dist/* out/parts/*.cdx.json; do
+              case "$f" in src/dist/*) sub=dist ;; *) sub=parts ;; esac
+              bash fb/repo.sh put sbomkit-staging "$PRODUCT/$BUILD_NUMBER/$sub/$(basename "$f")" "$f"
+              n=$((n+1))
+            done
+            echo "STAGING_UPLOADED: $n file(s) to sbomkit-staging/$PRODUCT/$BUILD_NUMBER (REPO_MODE=$REPO_MODE)"
+          '''
+        }
+      }
+    }
+    stage('Trigger release job') {
+      steps {
+        build job: '02-release-sim-orbit', wait: true, propagate: true,
+              parameters: [string(name: 'STAGING_BUILD', value: env.BUILD_NUMBER), string(name: 'REPO_MODE', value: params.REPO_MODE)]
+      }
+    }
+  }
+}

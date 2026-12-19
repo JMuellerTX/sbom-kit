@@ -1,0 +1,569 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/sbom-manifest.schema.json",
+  "title": "Enterprise SBOM Exclusion, Vendor, and Waiver Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product", "exclude_paths", "excluded_dependencies", "waivers"],
+  "$defs": {
+    "spec_version": {
+      "type": "string",
+      "enum": ["1.5", "1.6", "1.7"]
+    },
+    "iso_date": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "placeholder": {
+      "description": "component_metadata.PLACEHOLDER_NAMES in lower, upper and title case (validate_manifest.py compares case-insensitively and ignores surrounding blanks; bound by tests)",
+      "enum": ["-", "--", "?", "N/A", "N/a", "NA", "NIL", "NOASSERTION", "NONE", "NOT SPECIFIED", "NULL", "Na", "Nil", "Noassertion", "None", "Not Specified", "Not specified", "Null", "SEE LICENSE", "See License", "See license", "TBA", "TBD", "TODO", "Tba", "Tbd", "Todo", "UNDEFINED", "UNKNOWN", "UNKNOWN PROVENANCE", "UNSPECIFIED", "Undefined", "Unknown", "Unknown Provenance", "Unknown provenance", "Unspecified", "VARIOUS", "Various", "X", "n/a", "na", "nil", "noassertion", "none", "not specified", "null", "see license", "tba", "tbd", "todo", "undefined", "unknown", "unknown provenance", "unspecified", "various", "x"]
+    },
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "reason": { "type": "string", "minLength": 4, "pattern": "\\S", "not": { "$ref": "#/$defs/placeholder" } },
+    "party": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "pattern": "\\S", "not": { "$ref": "#/$defs/placeholder" } },
+        "url": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      }
+    },
+    "exclude_path_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["glob", "reason", "ticket", "owner", "review_date", "verify_not_shipped"],
+      "properties": {
+        "glob": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "ticket": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 },
+        "review_date": { "$ref": "#/$defs/iso_date" },
+        "verify_not_shipped": { "type": "boolean" }
+      }
+    },
+    "path_entry": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "glob": { "type": "string", "minLength": 1 },
+            "path": { "type": "string", "minLength": 1 },
+            "reason": { "type": "string", "minLength": 1 },
+            "ticket": { "type": "string", "minLength": 1 },
+            "owner": { "type": "string", "minLength": 1 },
+            "review_date": { "$ref": "#/$defs/iso_date" },
+            "verify_not_shipped": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "excluded_dependency_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "scope", "justification", "ticket", "owner"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "aliases": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "purl": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "const": "excluded" },
+        "justification": { "type": "string", "minLength": 1 },
+        "path_globs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "verify_binary_absent": { "type": "boolean" },
+        "ticket": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 }
+      }
+    },
+    "suppressed_component_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "purl_prefix": { "type": "string", "minLength": 1 },
+        "package_type": { "type": "string", "minLength": 1 },
+        "package_name": { "type": "string", "minLength": 1 },
+        "package_version": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 },
+        "justification": { "type": "string", "minLength": 1 },
+        "ticket": { "type": "string", "minLength": 1 },
+        "owner": { "type": "string", "minLength": 1 },
+        "approver": { "type": "string", "minLength": 1 },
+        "created_at": { "$ref": "#/$defs/iso_date" },
+        "expires_at": { "$ref": "#/$defs/iso_date" }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "cyclonedx_spec": { "$ref": "#/$defs/spec_version" },
+    "minimum_spec": { "$ref": "#/$defs/spec_version" },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version_source", "supplier", "author", "lifecycle_phase", "cra_class"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "group": { "type": "string" },
+        "version_source": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "pattern"],
+              "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "pattern": { "type": "string", "minLength": 1, "maxLength": 200 }
+              }
+            }
+          ]
+        },
+        "version_build_format": {
+          "type": "string",
+          "enum": ["{version}.{build}", "{version}+{build}", "{version}-{build}"],
+          "description": "How --build-number / -BuildNumber is appended to the version read from version_source"
+        },
+        "component_type": {
+          "type": "string",
+          "enum": ["application", "library", "framework", "container", "firmware", "operating-system"]
+        },
+        "supplier": { "type": "string", "minLength": 1 },
+        "author": { "type": "string", "minLength": 1 },
+        "commercial_license_id": { "type": "string" },
+        "first_party_prefixes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "lifecycle_phase": {
+          "type": "string",
+          "enum": ["before build", "build", "after build"]
+        },
+        "cra_class": {
+          "type": "string",
+          "enum": ["default", "class_i", "class_ii", "out_of_scope"]
+        },
+        "shared_components": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "version_ref"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "version_ref": { "type": "string", "minLength": 1 },
+              "purl": { "type": "string", "minLength": 1 },
+              "supplier": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "vcs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "system": { "type": "string", "minLength": 1 },
+        "remote": { "type": "string", "minLength": 1 },
+        "branch": { "type": "string", "minLength": 1 },
+        "commit_env": { "type": "string", "minLength": 1 }
+      }
+    },
+    "toolchain": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "compiler": { "type": "string", "minLength": 1 },
+        "vs_version": { "type": "string", "minLength": 1 },
+        "vctools_version": { "type": "string", "minLength": 1 },
+        "orbit_version": { "type": "string", "minLength": 1 },
+        "conan_version": { "type": "string", "minLength": 1 },
+        "windows_sdk": { "type": "string", "minLength": 1 },
+        "profile": { "type": "string", "minLength": 1 },
+        "pin_file": { "type": "string", "minLength": 1 }
+      }
+    },
+    "toolchain_pin": {
+      "description": "Toolchain pin check (scripts/Assert-ToolchainPin.ps1) in both pipelines, after the manifest validation. enforce=true requests it (Bash runs it through PowerShell; without PowerShell exit 2); --skip-toolchain-pin / -SkipToolchainPin skips it visibly.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enforce": { "type": "boolean" }
+      }
+    },
+    "subsystems": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "ecosystem": { "type": "string", "minLength": 1 },
+          "generator": { "type": "string", "minLength": 1 },
+          "manifest_file": { "type": "string", "minLength": 1 },
+          "enabled": { "type": "boolean" },
+          "exclude_globs": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "exclusions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "legacy_paths": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/path_entry" }
+        },
+        "test_paths": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/path_entry" }
+        },
+        "suppressed_components": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/suppressed_component_item" }
+        },
+        "exclude_paths": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/exclude_path_item" }
+        },
+        "excluded_dependencies": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/excluded_dependency_item" }
+        }
+      }
+    },
+    "exclude_paths": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/exclude_path_item" }
+    },
+    "excluded_dependencies": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/excluded_dependency_item" }
+    },
+    "legacy_paths": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/path_entry" }
+    },
+    "test_paths": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/path_entry" }
+    },
+    "suppressed_components": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/suppressed_component_item" }
+    },
+    "declared_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "supplier", "license", "type"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "supplier": { "type": "string", "minLength": 1 },
+          "license": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["application", "library", "framework", "firmware", "operating-system", "device-driver", "platform", "file", "container"]
+          },
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+          "sha512": { "type": "string", "pattern": "^[0-9a-fA-F]{128}$" },
+          "evidence": { "const": "declared-only" },
+          "ticket": { "type": "string", "minLength": 1 },
+          "owner": { "type": "string", "minLength": 1 },
+          "review_date": { "$ref": "#/$defs/iso_date" },
+          "cpe": { "type": "string", "pattern": "^cpe:(2\\.3:|/)" },
+          "external_references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["type", "url"],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": ["website", "vcs", "distribution", "documentation", "license", "support", "advisories", "release-notes", "security-contact", "other"]
+                },
+                "url": { "type": "string", "pattern": "^https?://\\S+$" }
+              }
+            }
+          },
+          "scope": { "type": "string", "enum": ["required", "optional", "excluded"] },
+          "depends_on": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+        },
+        "oneOf": [
+          {
+            "required": ["path"],
+            "anyOf": [{ "required": ["sha256"] }, { "required": ["sha512"] }],
+            "not": { "required": ["evidence"] }
+          },
+          {
+            "required": ["evidence", "ticket", "owner", "review_date"],
+            "not": { "required": ["path"] }
+          }
+        ]
+      }
+    },
+    "suggestions": {
+      "type": "object",
+      "description": "Proposals of the auto manifest (version_source, declared_components); never read by any step"
+    },
+    "vendored_components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "purl", "license", "supplier", "path"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "purl": { "type": "string", "minLength": 1 },
+          "license": { "type": "string", "minLength": 1 },
+          "supplier": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "minLength": 1 },
+          "sha512": { "type": "string", "pattern": "^[0-9a-fA-F]{128}$" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+          "cpe": { "type": "string", "minLength": 1 },
+          "bom-ref": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fail_on_severities": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "enum": ["critical", "high", "medium", "low", "negligible"] }
+        },
+        "only_fixed_for_hard_gate": { "type": "boolean" },
+        "no_fix_hard_scanners": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "enum": ["grype", "xray", "blackduck", "trivy", "mend"] }
+        },
+        "prohibited_licenses": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "fail_on_operational_risk": { "type": "boolean" },
+        "fail_on_cvss": { "type": "number", "minimum": 0, "maximum": 10 },
+        "fail_on_kev": { "type": "boolean" },
+        "max_unscannable_components": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "E5: optional upper limit for SBOM components with neither purl nor cpe (no vulnerability scanner can match them); more is one hard breach (sbom_coverage). Absent = off: the gate only counts and names them."
+        },
+        "denied_licenses": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "review_licenses": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "require_sha512": { "type": "boolean" },
+        "cyclonedx_spec": { "$ref": "#/$defs/spec_version" },
+        "minimum_spec": { "$ref": "#/$defs/spec_version" }
+      }
+    },
+    "waivers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["security_vex", "licenses", "operational_risks"],
+      "properties": {
+        "security_vex": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cve", "purl_prefix", "status", "impact_statement", "ticket", "approver", "created_at", "expires_at"],
+            "properties": {
+              "cve": { "type": "string", "minLength": 1, "pattern": "^\\s*[^*?\\s]+\\s*$" },
+              "purl_prefix": { "type": "string", "minLength": 1 },
+              "package_type": { "type": "string", "minLength": 1 },
+              "package_name": { "type": "string", "minLength": 1 },
+              "package_version": { "type": "string", "minLength": 1 },
+              "status": {
+                "type": "string",
+                "enum": ["not_affected", "affected", "fixed", "under_investigation", "false_positive"]
+              },
+              "justification": {
+                "type": "string",
+                "enum": [
+                  "component_not_present",
+                  "vulnerable_code_not_present",
+                  "vulnerable_code_not_in_execute_path",
+                  "vulnerable_code_cannot_be_controlled_by_adversary",
+                  "inline_mitigations_already_exist"
+                ]
+              },
+              "impact_statement": { "type": "string", "minLength": 1 },
+              "ticket": { "type": "string", "minLength": 1 },
+              "approver": { "type": "string", "minLength": 1 },
+              "created_at": { "$ref": "#/$defs/iso_date" },
+              "expires_at": { "$ref": "#/$defs/iso_date" }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": { "status": { "const": "not_affected" } },
+                  "required": ["status"]
+                },
+                "then": {
+                  "required": ["justification"]
+                },
+                "else": {
+                  "not": { "required": ["justification"] }
+                }
+              }
+            ]
+          }
+        },
+        "licenses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["component", "purl_prefix", "detected_license", "concluded_license", "justification", "ticket", "approver", "created_at", "expires_at"],
+            "properties": {
+              "component": { "type": "string", "minLength": 1 },
+              "purl_prefix": { "type": "string", "minLength": 1 },
+              "package_type": { "type": "string", "minLength": 1 },
+              "package_name": { "type": "string", "minLength": 1 },
+              "package_version": { "type": "string", "minLength": 1 },
+              "detected_license": { "type": "string", "minLength": 1 },
+              "concluded_license": { "type": "string", "minLength": 1 },
+              "justification": { "type": "string", "minLength": 1 },
+              "ticket": { "type": "string", "minLength": 1 },
+              "approver": { "type": "string", "minLength": 1 },
+              "created_at": { "$ref": "#/$defs/iso_date" },
+              "expires_at": { "$ref": "#/$defs/iso_date" }
+            }
+          }
+        },
+        "operational_risks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["component", "version", "risk_level", "reason", "remediation_plan", "ticket", "approver", "created_at", "expires_at"],
+            "properties": {
+              "component": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "purl_prefix": { "type": "string", "minLength": 1 },
+              "risk_level": { "type": "string", "enum": ["critical", "high", "medium", "low"] },
+              "reason": { "type": "string", "minLength": 1 },
+              "remediation_plan": { "type": "string", "minLength": 1 },
+              "ticket": { "type": "string", "minLength": 1 },
+              "approver": { "type": "string", "minLength": 1 },
+              "created_at": { "$ref": "#/$defs/iso_date" },
+              "expires_at": { "$ref": "#/$defs/iso_date" }
+            }
+          }
+        },
+        "shipped_private_keys": {
+          "description": "verify_ship_hygiene.py: a private key that must ship (e.g. a test key of a third-party package), accepted only for this dist path AND this sha256 until expires_at",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "sha256", "justification", "ticket", "approver", "created_at", "expires_at"],
+            "properties": {
+              "path": { "type": "string", "minLength": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+              "justification": { "type": "string", "minLength": 1 },
+              "ticket": { "type": "string", "minLength": 1 },
+              "approver": { "type": "string", "minLength": 1 },
+              "created_at": { "$ref": "#/$defs/iso_date" },
+              "expires_at": { "$ref": "#/$defs/iso_date" }
+            }
+          }
+        },
+        "unopened_containers": {
+          "description": "verify_ship_hygiene.py (E4): a shipped container (msi, cab, ...) that this run may leave unopened when no 7-Zip is available, named by its file name AND sha256 (optionally its exact location such as 'a.zip!b.msi'); every use is printed (SHIP_HYGIENE_DECLARED_UNOPENED) and counted; a different sha256 or a passed review_date is exit 2",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "sha256", "ticket", "owner", "review_date"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "pattern": "^[^/\\\\!]+$" },
+              "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+              "ticket": { "type": "string", "minLength": 1 },
+              "owner": { "type": "string", "minLength": 1 },
+              "review_date": { "$ref": "#/$defs/iso_date" },
+              "path": { "type": "string", "minLength": 1 },
+              "justification": { "type": "string", "minLength": 1 },
+              "require_signature": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+    "component_metadata": {
+      "description": "component_metadata.py (decision 2026-12-09): manufacturer/supplier per component; rules in order, a tool value stays unless override is true (then kept as sbomkit:<field>:overridden_tool_value); placeholders are refused",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "anyOf": [{ "required": ["manufacturer"] }, { "required": ["supplier"] }],
+        "properties": {
+          "match": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": { "$ref": "#/$defs/text" },
+              "subsystem": { "$ref": "#/$defs/text" },
+              "name": { "$ref": "#/$defs/text" },
+              "purl_prefix": { "$ref": "#/$defs/text" }
+            }
+          },
+          "manufacturer": { "$ref": "#/$defs/party" },
+          "supplier": { "$ref": "#/$defs/party" },
+          "override": { "type": "boolean" },
+          "reason": { "$ref": "#/$defs/text" }
+        }
+      }
+    },
+    "non_code_check": {
+      "description": "non_code_check.py (K2, decision 2026-12-09; experimental - not a guarantee, off by default since review 6): enabled = true in a manifest outside the repository switches the check on; operator confirmation 'no software components' (needed with a manifest and on the hard gate, never enough alone) and accepted finding classes (counted and named) act only when it is on",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "type": "boolean", "description": "true = run the experimental non-code check - only from a manifest OUTSIDE the repository under test (the repository's own manifest does not switch it on; off by default; also --enable-non-code-check / -EnableNonCodeCheck, SBOMKIT_NON_CODE_CHECK=1, which false does not switch off)" },
+        "confirm_no_software_components": { "$ref": "#/$defs/reason" },
+        "accept_findings": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "legacy_office": { "$ref": "#/$defs/reason" },
+            "fonts": { "$ref": "#/$defs/reason" },
+            "os_metadata": { "$ref": "#/$defs/reason" },
+            "data_config": { "$ref": "#/$defs/reason" },
+            "pdf": { "$ref": "#/$defs/reason" }
+          }
+        }
+      }
+    }
+  }
+}

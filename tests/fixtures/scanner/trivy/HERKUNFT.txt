@@ -1,0 +1,38 @@
+Herkunft der Trivy-Fixtures (echte Ausgaben, nicht von Hand geschrieben)
+=========================================================================
+
+Werkzeug : trivy 0.76.2, offizielles Release github.com/aquasecurity/trivy/releases/tag/v0.76.2
+           (trivy_0.76.2_windows-64bit.zip, sha256 691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6,
+           gegen trivy_0.76.2_checksums.txt geprueft und per cosign verify-blob gegen das sigstore-Bundle: Verified OK)
+DB       : trivy-db, anonym heruntergeladen am 29.11.2026 (trivy image --download-db-only)
+Erzeugt  : 29.11.2026, Windows Server 2025, Aufrufe mit --format json --cache-dir <scratch> --skip-db-update --quiet
+Eingaben : synthetisch, liegen unter inputs/ (keine Projekt- oder Kundendaten). ArtifactName/Target/Source sind
+           relative Pfade der Probe (t_sbom\..., t_cfg/...), keine Rechner- oder Benutzernamen.
+
+Datei                                       Aufruf (Kurzform)
+sbom_vuln.json                              trivy sbom inputs/vuln.cdx.json                         (5 Funde, 1x HIGH)
+sbom_clean.json                             trivy sbom inputs/clean.cdx.json                        (Results ohne Vulnerabilities)
+sbom_no_components.json                     trivy sbom inputs/nocomp.cdx.json                       (kein "Results")
+fs_no_target.json                           trivy fs <Ordner nur mit README.txt>                    (kein "Results")
+fs_clean_list_all_pkgs_false.json           trivy fs --list-all-pkgs=false <requirements.txt mit six==1.17.0>
+sbom_vex_hidden.json                        trivy sbom --vex inputs/openvex.json inputs/vuln.cdx.json
+                                            (CVE-2018-18074 HIGH ist VERSCHWUNDEN, 4 statt 5 Funde)
+sbom_vex_show_suppressed.json               dasselbe mit --show-suppressed
+                                            (Fund steht in Results[].ExperimentalModifiedFindings, Status not_affected)
+sbom_ignorefile_show_suppressed.json        trivy sbom --ignorefile inputs/trivyignore.txt --show-suppressed
+                                            (CVE-2023-32681, Status ignored)
+npm_vuln_license.json                       trivy fs --scanners vuln,license <inputs/package-lock.json>
+                                            (Lizenzen in eigenem Result mit Class "license")
+npm_ignorefile_yaml_show_suppressed.json    dasselbe mit --ignorefile inputs/trivyignore.yaml --show-suppressed
+                                            (ein Schwachstellen- und ein Lizenz-Fund in ExperimentalModifiedFindings)
+rootfs_debian_trimmed.json                  trivy rootfs <synthetisches Debian-11-Root mit dpkg/status: openssl, libtiff5>
+                                            GEKUERZT: von 146 Funden je Status (fixed, affected, will_not_fix) der erste
+                                            behalten, Felder sonst unveraendert.
+
+Beobachtungen, auf die sich Tests stuetzen:
+- Ein Lauf ohne Scan-Ziel schreibt KEIN "Results" (fs_no_target, sbom_no_components); ein sauberer Lauf schreibt
+  "Results" mit dem Ziel, aber ohne "Vulnerabilities" (sbom_clean, fs_clean_list_all_pkgs_false).
+- Per VEX oder Ignore-Datei unterdrueckte Funde fehlen ohne --show-suppressed ganz im Bericht; mit dem Schalter stehen
+  sie in Results[].ExperimentalModifiedFindings (Type, Status, Statement, Source, Finding).
+- "Status" in Vulnerabilities ist der Herstellerstatus (fixed, affected, will_not_fix), kein Ignore-Vermerk.
+- Kein Vulnerabilities-Eintrag traegt "Confidence" oder "Suppressed"; "Confidence" gibt es nur bei Lizenzen.

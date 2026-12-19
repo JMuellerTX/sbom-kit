@@ -1,0 +1,6 @@
+vulnerabilities:
+  - id: CVE-2020-8203
+    statement: example ignore for test
+licenses:
+  - id: GPL-3.0-only
+    statement: example license ignore for test

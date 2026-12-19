@@ -1,0 +1,17 @@
+# OPTIONAL (not loaded by default): implicitly loaded mock build-platform library (research note 6.2).
+# Reproduces the real-world pattern "library classes and globals used WITHOUT @Library" so that
+# templates/Jenkinsfile.sbom can be checked for name clashes and analyze_ci_build.py for detection gaps.
+# Enable: copy this file into ../casc/ and restart the controller. up.ps1 always provides the
+# repository file:///srv/git/mock-orbit-lib.git (built from ../mock-orbit-lib).
+unclassified:
+  globalLibraries:
+    libraries:
+      - name: "orbit-mock-lib"
+        defaultVersion: "main"
+        implicit: true
+        allowVersionOverride: true
+        retriever:
+          modernSCM:
+            scm:
+              git:
+                remote: "file:///srv/git/mock-orbit-lib.git"

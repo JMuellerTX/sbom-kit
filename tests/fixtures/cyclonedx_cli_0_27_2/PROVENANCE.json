@@ -1,0 +1,43 @@
+{
+  "note": "Outputs written by the real cyclonedx-cli, not by hand. Do not edit the hierarchical_*.cdx.json files; regenerate them with the commands below (cwd = this directory). tests/test_offen_hierarchisch.py re-runs the commands when the tool is available (SBOMKIT_TEST_CYCLONEDX_CLI or cyclonedx-cli/cyclonedx on PATH) and compares the result with these files (serialNumber excluded).",
+  "tool": {
+    "name": "cyclonedx-cli",
+    "version_output": "0.27.2+f934c99826339cb8dbb83b439eb2c465fb253fb3",
+    "release": "https://github.com/CycloneDX/cyclonedx-cli/releases/tag/v0.27.2",
+    "asset": "cyclonedx-win-x64.exe",
+    "asset_size": 66150483,
+    "asset_sha256": "bb26bb56293ebe6f08fa63d2bf50653fc6b180174fded975c81ac96ac192a7db",
+    "checksum_note": "the release publishes no checksum file and the GitHub API lists no digest for the asset; the sha256 was computed after download, the size matches the release API"
+  },
+  "generated": "2026-11-29",
+  "outputs": {
+    "hierarchical_demo.cdx.json": [
+      "merge", "--input-files", "inputs/subsystem_cpp.cdx.json", "inputs/subsystem_ui.cdx.json",
+      "--output-file", "hierarchical_demo.cdx.json", "--output-format", "json", "--output-version", "v1_6",
+      "--hierarchical", "--name", "DemoPolyglotApp", "--version", "1.2.3"
+    ],
+    "hierarchical_demo_group.cdx.json": [
+      "merge", "--input-files", "inputs/subsystem_cpp.cdx.json", "inputs/subsystem_ui.cdx.json",
+      "--output-file", "hierarchical_demo_group.cdx.json", "--output-format", "json", "--output-version", "v1_6",
+      "--hierarchical", "--name", "DemoPolyglotApp", "--version", "1.2.3", "--group", "com.example.demo"
+    ],
+    "hierarchical_nested.cdx.json": [
+      "merge", "--input-files", "inputs/part_nested_marks.cdx.json", "inputs/part_plain.cdx.json",
+      "--output-file", "hierarchical_nested.cdx.json", "--output-format", "json", "--output-version", "v1_6",
+      "--hierarchical", "--name", "NestApp", "--version", "2.0.0"
+    ]
+  },
+  "inputs": {
+    "inputs/subsystem_cpp.cdx.json": "copy of examples/demo-polyglot-repo/sample_inputs/subsystem_cpp.cdx.json (2026-11-29)",
+    "inputs/subsystem_ui.cdx.json": "copy of examples/demo-polyglot-repo/sample_inputs/subsystem_ui.cdx.json (2026-11-29)",
+    "inputs/part_nested_marks.cdx.json": "artificial supplier-style part: forged kit marks on root and nested components, a forged marked_part_root_refs list and a forged merge_sboms.py tool entry in metadata, a nested component without version/supplier/licenses/hash",
+    "inputs/part_plain.cdx.json": "artificial part listing innerlib@2.0 as a regular component"
+  },
+  "observed_tool_behaviour": [
+    "part roots become top-level components[] with the part's components nested under them (components[].components[]), not metadata.component.components",
+    "bom-refs of a part are namespaced as '<root name>@<root version>:<original bom-ref>'; dependencies are rewritten accordingly and the product root depends on every part root",
+    "metadata.properties of the parts are dropped (a forged marked_part_root_refs list does not arrive); metadata.tools of the parts and all component properties (kit marks too, on every level) are copied",
+    "embedded vulnerabilities are copied; empty 'declarations' and 'definitions' objects are added; the same package in two parts stays twice (no de-duplication)",
+    "output is CRLF, UTF-8 without BOM; --group is accepted and becomes metadata.component.group and part of the root bom-ref"
+  ]
+}

@@ -1,0 +1,34 @@
+<Project>
+  <!--
+    Late MSBuild evaluation guard complementing Directory.Build.props.
+    Because Directory.Build.props runs BEFORE each .vcxproj sets its own properties,
+    a project file that sets PlatformToolset v145 will override Directory.Build.props.
+    Directory.Build.targets runs AFTER .vcxproj evaluation and blocks v145 / VS 2026 builds
+    when Orbit 1.43 compatibility requires Visual Studio < 2026 (toolset v143).
+
+    Only C++ projects (.vcxproj) are checked (CR-V09): a C# project in a VS 2026 developer console
+    inherits VCToolsVersion 14.5x from the environment and must not fail.
+    There is no late switch to v143 (CR-V08): Microsoft.Cpp.props has loaded the v145 toolset before this
+    file runs, so a late PlatformToolset property changes only the label. The only working override is the
+    global property /p:PlatformToolset=v143 on the MSBuild command line; ForceOrbitV143Toolset=true says so.
+  -->
+  <PropertyGroup>
+    <EnforceOrbitToolsetPin Condition="'$(EnforceOrbitToolsetPin)' == ''">true</EnforceOrbitToolsetPin>
+  </PropertyGroup>
+
+  <Target Name="CheckOrbitToolsetCompatibility"
+          BeforeTargets="PrepareForBuild;ClCompile;Link"
+          Condition="'$(EnforceOrbitToolsetPin)' == 'true' And '$(MSBuildProjectExtension)' == '.vcxproj'">
+    <Error Condition="'$(ForceOrbitV143Toolset)' == 'true' And ('$(PlatformToolset)' == 'v145' Or '$(PlatformToolsetVersion)' == '145')"
+           Code="ORBIT143"
+           Text="ForceOrbitV143Toolset=true cannot switch '$(MSBuildProjectFile)' from PlatformToolset '$(PlatformToolset)' to v143: Microsoft.Cpp.props has already loaded the v145 toolset when Directory.Build.targets runs. Pass /p:PlatformToolset=v143 /p:VisualStudioVersion=17.0 on the MSBuild command line or change &lt;PlatformToolset&gt;v143&lt;/PlatformToolset&gt; in the .vcxproj." />
+
+    <Error Condition="'$(PlatformToolset)' == 'v145' Or '$(PlatformToolsetVersion)' == '145'"
+           Code="ORBIT143"
+           Text="Prohibited PlatformToolset '$(PlatformToolset)' (Visual Studio 2026 / v145) detected in '$(MSBuildProjectFile)'. Orbit 1.43 requires Visual Studio &lt; 2026 (PlatformToolset v143). Change &lt;PlatformToolset&gt;v143&lt;/PlatformToolset&gt; in the .vcxproj or pass /p:PlatformToolset=v143 /p:VisualStudioVersion=17.0 on the MSBuild command line." />
+
+    <Error Condition="'$(VCToolsVersion)' != '' And $([System.String]::Copy('$(VCToolsVersion)').StartsWith('14.5'))"
+           Code="ORBIT143"
+           Text="Prohibited MSVC VCToolsVersion '$(VCToolsVersion)' (VS 2026 / v145) detected in '$(MSBuildProjectFile)'. Orbit 1.43 requires MSVC 14.3x-14.4x (v143)." />
+  </Target>
+</Project>

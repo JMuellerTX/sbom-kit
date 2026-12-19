@@ -1,0 +1,141 @@
+{
+  "schema_version": "1.0",
+  "product": {
+    "name": "ExampleEnterpriseAgent",
+    "group": "com.enterprise.product",
+    "version_source": "build/version.txt",
+    "version_build_format": "{version}.{build}",
+    "component_type": "application",
+    "supplier": "Example Corp",
+    "author": "Example Corp Product Security",
+    "commercial_license_id": "LicenseRef-ExampleCorp-Commercial",
+    "first_party_prefixes": ["ExampleEnterprise", "com.enterprise."],
+    "lifecycle_phase": "build",
+    "cra_class": "class_i",
+    "shared_components": [
+      {
+        "name": "CoreCryptoModule",
+        "version_ref": "deps/corecrypto.lock"
+      }
+    ]
+  },
+  "exclude_paths": [
+    {
+      "glob": "legacy/v1_archived/**",
+      "reason": "UNMAINTAINED_LEGACY_NOT_SHIPPED",
+      "ticket": "SEC-1402",
+      "owner": "team-core",
+      "review_date": "2027-06-01",
+      "verify_not_shipped": true
+    },
+    {
+      "glob": "legacy/old_sdk_dlls/**",
+      "reason": "LEGACY_SDK_NOT_PACKAGED",
+      "ticket": "REL-884",
+      "owner": "team-installer",
+      "review_date": "2027-06-01",
+      "verify_not_shipped": true
+    },
+    {
+      "glob": "**/node_modules/**/*.exe",
+      "reason": "BUILD_TOOL_BINARY_NOT_SHIPPED",
+      "ticket": "SBOM-012",
+      "owner": "team-ui",
+      "review_date": "2027-06-01",
+      "verify_not_shipped": true
+    },
+    {
+      "glob": "**/.github/**",
+      "reason": "CI_WORKFLOW_METADATA",
+      "ticket": "SBOM-013",
+      "owner": "team-ci",
+      "review_date": "2027-06-01",
+      "verify_not_shipped": false
+    }
+  ],
+  "excluded_dependencies": [
+    {
+      "name": "googletest",
+      "aliases": ["gtest", "gmock", "google-test"],
+      "purl": "pkg:github/google/googletest",
+      "scope": "excluded",
+      "justification": "TEST_ONLY_FRAMEWORK",
+      "path_globs": [
+        "tests/third_party/googletest/**",
+        "**/googletest/**",
+        "**/gtest/**"
+      ],
+      "verify_binary_absent": true,
+      "ticket": "SBOM-101",
+      "owner": "team-cpp"
+    },
+    {
+      "name": "assertj-core",
+      "aliases": ["assertj"],
+      "purl": "pkg:maven/org.assertj/assertj-core",
+      "scope": "excluded",
+      "justification": "TEST_ONLY_FRAMEWORK",
+      "path_globs": ["**/test/**"],
+      "verify_binary_absent": false,
+      "ticket": "SBOM-102",
+      "owner": "team-java"
+    }
+  ],
+  "vendored_components": [
+    {
+      "name": "paho-mqtt",
+      "version": "1.6.1",
+      "purl": "pkg:pypi/paho-mqtt@1.6.1",
+      "license": "EPL-2.0 OR BSD-3-Clause",
+      "supplier": "Eclipse Foundation",
+      "path": "vendor/paho_mqtt/__init__.py"
+    }
+  ],
+  "policy": {
+    "fail_on_severities": ["critical", "high"],
+    "only_fixed_for_hard_gate": true,
+    "prohibited_licenses": ["GPL-2.0-only", "GPL-3.0-only", "AGPL-3.0-only", "SSPL-1.0"],
+    "fail_on_operational_risk": false
+  },
+  "waivers": {
+    "security_vex": [
+      {
+        "cve": "CVE-2026-7210",
+        "purl_prefix": "pkg:generic/cpython",
+        "status": "not_affected",
+        "justification": "vulnerable_code_not_in_execute_path",
+        "impact_statement": "Exploit requires untrusted XML input via stdlib expat; runtime parses signed trusted manifests only.",
+        "ticket": "PSIRT-441",
+        "approver": "security-lead",
+        "created_at": "2026-06-09",
+        "expires_at": "2027-06-09"
+      }
+    ],
+    "licenses": [
+      {
+        "component": "example-dual-licensed-lib",
+        "purl_prefix": "pkg:npm/example-dual-licensed-lib",
+        "detected_license": "GPL-2.0-only OR MIT",
+        "concluded_license": "MIT",
+        "justification": "Elected permissive MIT license option under dual-license terms.",
+        "ticket": "LEGAL-209",
+        "approver": "open-source-legal",
+        "created_at": "2026-09-01",
+        "expires_at": "2027-09-01"
+      }
+    ],
+    "operational_risks": [
+      {
+        "component": "hibernate-validator",
+        "version": "6.2.5.Final",
+        "risk_level": "high",
+        "reason": "JDK8_ARCHITECTURAL_LOCKIN_NO_UPSTREAM_FIX",
+        "remediation_plan": "Scheduled upgrade to JDK 17 + Jakarta EE in next major release.",
+        "ticket": "ARCH-512",
+        "approver": "eng-manager",
+        "created_at": "2026-10-15",
+        "expires_at": "2027-06-30"
+      }
+    ]
+  }
+}

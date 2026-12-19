@@ -1,0 +1,614 @@
+/*
+ * SBOM Enterprise Kit - declarative Jenkins pipeline template (Linux and Windows agents).
+ *
+ * Runs unchanged on any Jenkins controller. Every site-specific value is resolved in this order:
+ *   1. build parameter (defined below; empty or "(default)" means "not set"),
+ *   2. environment variable SBOM_DEFAULT_<PARAMETER> (Manage Jenkins > System > Global properties,
+ *      folder properties or agent node properties - one place for organisation-wide defaults),
+ *   3. the neutral built-in default named in the parameter description.
+ * Product facts (name, version source, exclusions, waivers, gate policy) live in .sbom/manifest.json.
+ *
+ * All SBOM work is done by the kit's CI entry points (scripts/sbomkit_ci.sh on Linux/macOS,
+ * scripts/Invoke-SbomKitCi.ps1 on Windows); this file only resolves settings into SBOMKIT_*
+ * environment variables and decides soft vs. hard gate.
+ *
+ * Secrets: only bound with withCredentials() into environment variables of the single step that
+ * needs them. No secret is interpolated into a Groovy string, echoed, written into the workspace,
+ * or passed on a command line (JFrog CLI reads JF_URL/JF_ACCESS_TOKEN from the environment,
+ * cosign reads COSIGN_PASSWORD, upload_dependency_track.py reads DT_API_KEY).
+ * All sh/powershell blocks are single-quoted Groovy strings, so no value is ever interpolated
+ * into a script by Groovy.
+ *
+ * Required plugins: Pipeline (workflow-aggregator), Git, Credentials Binding, Timestamper.
+ * Shared-library use: the sbomKit* helper methods at the bottom keep no state besides
+ * params/env and can be moved 1:1 into vars/ of a shared library.
+ * Reference: docs/JENKINS_INTEGRATION.md (parameter table, credential types, agent requirements).
+ */
+
+pipeline {
+  agent { label "${sbomKitSetting('AGENT_LABEL', 'sbom')}" }
+
+  options {
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '30', artifactNumToKeepStr: '30'))
+    timeout(time: 120, unit: 'MINUTES')
+  }
+
+  parameters {
+    string(name: 'AGENT_LABEL', defaultValue: '', trim: true,
+           description: 'Agent label expression (default: SBOM_DEFAULT_AGENT_LABEL, else "sbom"). Example: "windows && vs2022"')
+    choice(name: 'GATE_MODE', choices: ['(default)', 'auto', 'soft', 'hard'],
+           description: 'auto = hard on release branches/tags, soft (UNSTABLE) otherwise. Default: SBOM_DEFAULT_GATE_MODE, else auto')
+    string(name: 'RELEASE_BRANCH_REGEX', defaultValue: '', trim: true,
+           description: 'Branches treated as release in GATE_MODE=auto (default: SBOM_DEFAULT_RELEASE_BRANCH_REGEX, else ^(main|master|release/.+)$)')
+    string(name: 'KIT_GIT_URL', defaultValue: '', trim: true,
+           description: 'Git URL of the SBOM kit; checked out OUTSIDE the workspace (<workspace>@sbomkit). Empty: use KIT_DIR')
+    string(name: 'KIT_GIT_REF', defaultValue: '', trim: true,
+           description: 'Branch or tag of the kit (default: SBOM_DEFAULT_KIT_GIT_REF, else main). Pin a tag for releases')
+    string(name: 'KIT_GIT_CREDENTIALS_ID', defaultValue: '', trim: true,
+           description: 'Credentials ID for the kit repository (default: SBOM_DEFAULT_KIT_GIT_CREDENTIALS_ID, else none)')
+    string(name: 'KIT_DIR', defaultValue: '', trim: true,
+           description: 'Kit directory when KIT_GIT_URL is empty: workspace-relative or absolute (default: SBOM_DEFAULT_KIT_DIR, else tools/sbom-kit)')
+    string(name: 'MANIFEST', defaultValue: '', trim: true,
+           description: 'Manifest path (default: .sbom/manifest.json). Missing manifest = onboarding auto mode, refused on hard-gate builds')
+    string(name: 'BUILD_COMMAND', defaultValue: '', trim: true,
+           description: 'Optional product build command run before SBOM generation (sh on Linux, PowerShell on Windows)')
+    string(name: 'DIST_DIR', defaultValue: '', trim: true,
+           description: 'Final ship directory (default: SBOM_DEFAULT_DIST_DIR, else the kit decides: <repo>/dist with a manifest, missing = exit 2; detected output directory in onboarding auto mode)')
+    string(name: 'RELEASE_ARTIFACT', defaultValue: '', trim: true,
+           description: 'Artifact for root SHA-512 and attestation; empty = first .exe/.msi/.zip/.dll in DIST_DIR, "none" = no artifact')
+    string(name: 'PYTHON_BIN', defaultValue: '', trim: true,
+           description: 'Python 3.9+ interpreter (default: SBOM_DEFAULT_PYTHON_BIN, else auto-detect)')
+    string(name: 'TOOLS_BIN_DIR', defaultValue: '', trim: true,
+           description: 'Directory with pinned syft/grype/cosign (bootstrap_tools.py cache), prepended to PATH (default: SBOM_DEFAULT_TOOLS_BIN_DIR)')
+    choice(name: 'ALLOW_SYFT_FALLBACK', choices: ['(default)', 'false', 'true'],
+           description: 'Use Syft when a native ecosystem generator is missing (default: SBOM_DEFAULT_ALLOW_SYFT_FALLBACK, else false)')
+    choice(name: 'ALLOW_PARTIAL', choices: ['(default)', 'false', 'true'],
+           description: 'Tolerate unavailable ecosystem generators; refused on hard-gate builds (default: SBOM_DEFAULT_ALLOW_PARTIAL, else false)')
+    choice(name: 'GRYPE_OFFLINE_DB', choices: ['(default)', 'false', 'true'],
+           description: 'No Grype DB auto-update (air-gapped; pre-seed GRYPE_DB_CACHE_DIR). Default: SBOM_DEFAULT_GRYPE_OFFLINE_DB, else false')
+    choice(name: 'SKIP_GRYPE', choices: ['(default)', 'false', 'true'],
+           description: 'Skip the Grype scan (only with SCANNER_REPORTS; a hard gate without any scanner fails). Default: SBOM_DEFAULT_SKIP_GRYPE, else false')
+    string(name: 'SCANNER_REPORTS', defaultValue: '', trim: true,
+           description: 'Extra scanner JSON reports, e.g. "xray=reports/xray.json,trivy=reports/trivy.json" (keys: xray, trivy, blackduck, mend)')
+    choice(name: 'SIGNING', choices: ['(default)', 'auto', 'required', 'skip'],
+           description: 'auto = sign when key credentials are configured, required on hard-gate builds (default: SBOM_DEFAULT_SIGNING, else auto)')
+    string(name: 'COSIGN_KEY_CREDENTIALS_ID', defaultValue: '', trim: true,
+           description: 'Secret-file credential with the cosign private key (default: SBOM_DEFAULT_COSIGN_KEY_CREDENTIALS_ID)')
+    string(name: 'COSIGN_PASSWORD_CREDENTIALS_ID', defaultValue: '', trim: true,
+           description: 'Secret-text credential with the cosign key password (default: SBOM_DEFAULT_COSIGN_PASSWORD_CREDENTIALS_ID)')
+    choice(name: 'PUBLISH_MODE', choices: ['(default)', 'archive', 'jfrog-cli'],
+           description: 'archive = Jenkins artifacts only; jfrog-cli = also upload with jf rt u (default: SBOM_DEFAULT_PUBLISH_MODE, else archive)')
+    string(name: 'JF_URL', defaultValue: '', trim: true,
+           description: 'JFrog platform URL for PUBLISH_MODE=jfrog-cli (default: SBOM_DEFAULT_JF_URL)')
+    string(name: 'JF_TOKEN_CREDENTIALS_ID', defaultValue: '', trim: true,
+           description: 'Secret-text credential with a JFrog access token (default: SBOM_DEFAULT_JF_TOKEN_CREDENTIALS_ID)')
+    string(name: 'JF_TARGET', defaultValue: '', trim: true,
+           description: 'Target repository path, e.g. "<repo>/<product>"; the build number is appended (default: SBOM_DEFAULT_JF_TARGET)')
+    string(name: 'DT_URL', defaultValue: '', trim: true,
+           description: 'Dependency-Track API base URL; empty = no upload (default: SBOM_DEFAULT_DT_URL)')
+    string(name: 'DT_API_KEY_CREDENTIALS_ID', defaultValue: '', trim: true,
+           description: 'Secret-text credential with a Dependency-Track API key (default: SBOM_DEFAULT_DT_API_KEY_CREDENTIALS_ID)')
+    choice(name: 'CLEAN_WORKSPACE', choices: ['(default)', 'false', 'true'],
+           description: 'Delete the workspace after the build (default: SBOM_DEFAULT_CLEAN_WORKSPACE, else false)')
+  }
+
+  stages {
+    stage('0. Resolve settings') {
+      steps {
+        script {
+          sbomKitResolveSettings()
+        }
+      }
+    }
+
+    stage('1. Kit checkout') {
+      when { expression { return (env.SBOMKIT_KIT_GIT_URL ?: '') != '' } }
+      steps {
+        script {
+          def remote = [url: env.SBOMKIT_KIT_GIT_URL]
+          if ((env.SBOMKIT_KIT_GIT_CREDENTIALS_ID ?: '') != '') {
+            remote.credentialsId = env.SBOMKIT_KIT_GIT_CREDENTIALS_ID
+          }
+          dir(env.SBOMKIT_KIT_DIR) {
+            checkout([$class: 'GitSCM', branches: [[name: env.SBOMKIT_KIT_GIT_REF]], userRemoteConfigs: [remote],
+                      extensions: [[$class: 'CleanBeforeCheckout'], [$class: 'CloneOption', shallow: true, depth: 1, noTags: false]]])
+          }
+        }
+      }
+    }
+
+    stage('2. Product build') {
+      when { expression { return (env.SBOMKIT_BUILD_COMMAND ?: '') != '' } }
+      steps {
+        script {
+          // CR-V02: keep the kit's scripts as checked out (stash = controller side) before product code runs; the steps
+          // that bind the signing key or publishing tokens run from a fresh copy of it (sbomKitWithPristineKit).
+          sbomKitStashKit()
+          sbomKitRun('Product build', '''#!/usr/bin/env bash
+set -euo pipefail
+bash -c "$SBOMKIT_BUILD_COMMAND"
+''', '''
+$ErrorActionPreference = 'Stop'
+Invoke-Expression $env:SBOMKIT_BUILD_COMMAND
+if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+''')
+        }
+      }
+    }
+
+    stage('3. SBOM generate, enrich, verify, evaluate') {
+      steps {
+        script {
+          if (!fileExists("${env.SBOMKIT_KIT_DIR}/scripts/sbomkit_ci.sh")) {
+            error("SBOM kit not found in '${env.SBOMKIT_KIT_DIR}' (expected scripts/sbomkit_ci.sh). Set KIT_GIT_URL or KIT_DIR.")
+          }
+          // R4-F1: the run marker as an earlier build left it; post { always } archives only a newer run of this build
+          env.SBOMKIT_PREVIOUS_RUN_ID = sbomKitRunId() ?: 'none'
+          withEnv(sbomKitToolPath()) {
+            // build number (decision 2026-12-02): the kit appends SBOMKIT_BUILD_NUMBER to the product version
+            // (--build-number); the Jenkins build number is NOT taken by default, so existing versions do not change
+            // silently. To use it, remove the comment of the next line:
+            // env.SBOMKIT_BUILD_NUMBER = env.BUILD_NUMBER
+            sbomKitCi('generate', 'SBOM kit: generate')
+          }
+          sbomKitLoadSummary()
+        }
+      }
+    }
+
+    stage('4. Sign SBOM (cosign, offline)') {
+      when { expression { return env.SBOMKIT_SIGN == '1' } }
+      steps {
+        script {
+          withEnv(sbomKitToolPath()) {
+            sbomKitWithPristineKit {
+              // S97: the kit never signs an SBOM whose policy gate ends with exit 2 (nothing verified), also on a soft
+              // gate; 'sign-check' (no credentials) asks first, so the build keeps the result the policy gate stage
+              // gives it and the refusal is named in the log; 'sign' checks again before cosign runs
+              int signCheck = sbomKitCi('sign-check', 'SBOM kit: sign check (gate result of this run)', true)
+              if (signCheck == 0) {
+                withCredentials([file(credentialsId: env.SBOMKIT_COSIGN_KEY_CREDENTIALS_ID, variable: 'COSIGN_KEY'),
+                                 string(credentialsId: env.SBOMKIT_COSIGN_PASSWORD_CREDENTIALS_ID, variable: 'COSIGN_PASSWORD')]) {
+                  sbomKitCi('sign', 'SBOM kit: sign')
+                }
+              } else if (signCheck == 2) {
+                // read by stage 6: a hard-gate build without its signature never ends green
+                env.SBOMKIT_SIGN_REFUSED = '1'
+                if (env.SBOMKIT_GATE_HARD == '1') {
+                  echo('SBOMKIT_SIGN_REFUSED: the kit refused to sign the SBOM of this build (sign-check exit 2, see the SIGN_REFUSED_ line above); nothing was signed or attested; hard gate: the policy gate stage fails the build.')
+                } else {
+                  unstable('SBOMKIT_SIGN_REFUSED: the kit refused to sign the SBOM of this build (sign-check exit 2, see the SIGN_REFUSED_ line above); nothing was signed or attested; soft gate, build marked UNSTABLE.')
+                }
+              } else {
+                error("SBOMKIT_SIGN_REFUSED: the kit refused to sign the SBOM of this build (sign-check exit ${signCheck}, see the SIGN_REFUSED_ line above); nothing was signed or attested.")
+              }
+            }
+          }
+        }
+      }
+    }
+
+    stage('5. Publish') {
+      steps {
+        script {
+          // E6 (decision 2026-12-02): the run's status file (what the SBOM rests on) is evidence as well; a run without
+          // one is named, never archived silently as complete (one archive step here: R4-F1 binds the count)
+          String evidence = "${env.SBOMKIT_OUT_DIR}/product.cdx.json,${env.SBOMKIT_OUT_DIR}/gate-report.json,${env.SBOMKIT_OUT_DIR}/sbom-run-summary.json"
+          if (fileExists("${env.SBOMKIT_OUT_DIR}/sbom_status.json")) {
+            evidence += ",${env.SBOMKIT_OUT_DIR}/sbom_status.json"
+          } else {
+            echo("SBOMKIT_STATUS_FILE_MISSING: ${env.SBOMKIT_OUT_DIR}/sbom_status.json was not written by this run (a kit before E6); not archived")
+          }
+          archiveArtifacts artifacts: evidence, fingerprint: true, allowEmptyArchive: false
+          // E6 (decisions 2026-12-02): the SBOM of this run goes into the delivery folder (<dist>/sbom/<product>.cdx.json;
+          // SBOMKIT_SKIP_DELIVER_SBOM=1: SBOMKIT_DELIVER_SKIPPED; auto mode: SBOM_DELIVER_SKIPPED). A refusal (exit 2: gate exit 2, no run of this build, a link, the output directory
+          // inside the delivery folder; a file in the way is archived, never a refusal) keeps the build colour like a refused upload: soft UNSTABLE, hard FAILURE in stage 6
+          int deliverRc = 0
+          withEnv(sbomKitToolPath()) {
+            sbomKitWithPristineKit {
+              deliverRc = sbomKitCi('deliver-sbom', 'SBOM kit: deliver SBOM into the delivery folder', true)
+            }
+          }
+          if (deliverRc == 2) {
+            // S2 (review 02.12.2026): like SBOMKIT_SIGN_REFUSED - stage 6 fails a hard-gate build whose gate passed
+            env.SBOMKIT_DELIVER_REFUSED = '1'
+            if (env.SBOMKIT_GATE_HARD == '1') {
+              echo('SBOMKIT_DELIVER_REFUSED: the SBOM of this build was not put into the delivery folder (deliver-sbom exit 2, see the DELIVER_REFUSED_ line above); hard gate: stage 6 decides the build.')
+            } else {
+              unstable('SBOMKIT_DELIVER_REFUSED: the SBOM of this build was not put into the delivery folder (deliver-sbom exit 2, see the DELIVER_REFUSED_ line above); soft gate, build marked UNSTABLE.')
+            }
+          } else if (deliverRc != 0) {
+            error("SBOMKIT_DELIVER_REFUSED: deliver-sbom ended with exit ${deliverRc} (see the line above).")
+          }
+          // S97 (review M2, decision 2026-12-01): a build whose SBOM the kit refused to sign uploads nothing, soft or
+          // hard gate; the evidence above stays archived and the build result stays what stages 4 and 6 make it
+          // (soft: UNSTABLE, hard: FAILURE in stage 6, which still runs)
+          // "Restart from Stage" 5 (S97 review part 2): SBOMKIT_PUBLISH_MODE and SBOMKIT_DT_UPLOAD are set only by
+          // sbomKitResolveSettings() in stage 0 (no environment {} block): if a restart does not carry the env values
+          // of the skipped stages, both are unset and nothing is uploaded; if it does, it carries SBOMKIT_SIGN_REFUSED
+          // with them (bound by tests/test_s97_sign_gate.py)
+          boolean signRefused = env.SBOMKIT_SIGN_REFUSED == '1'
+          boolean wantsUpload = env.SBOMKIT_PUBLISH_MODE == 'jfrog-cli' || env.SBOMKIT_DT_UPLOAD == '1'
+          if (signRefused && wantsUpload) {
+            echo('SBOMKIT_PUBLISH_SKIPPED: no upload to JFrog or Dependency-Track: the kit refused to sign the SBOM of this build (stage 4, SBOMKIT_SIGN_REFUSED); nothing unsigned is published. The evidence stays archived in this build.')
+          }
+          // E1 (decision 2026-12-02): nothing is uploaded when the policy gate of this run ends with exit 2 - with or
+          // without a signature ('publish-check', no credentials: the rule of sign-check with PUBLISH_REFUSED_* ids;
+          // publish-jfrog and upload-dtrack check again themselves). The build keeps its colour: soft UNSTABLE, hard
+          // FAILURE in stage 6; gate exit 1 still uploads
+          boolean publishRefused = false
+          if (wantsUpload && !signRefused) {
+            int publishCheck = 0
+            withEnv(sbomKitToolPath()) {
+              sbomKitWithPristineKit {
+                publishCheck = sbomKitCi('publish-check', 'SBOM kit: publish check (gate result of this run)', true)
+              }
+            }
+            if (publishCheck == 2) {
+              publishRefused = true
+              if (env.SBOMKIT_GATE_HARD == '1') {
+                echo('SBOMKIT_PUBLISH_SKIPPED: no upload to JFrog or Dependency-Track: the kit refused the upload of this build (publish-check exit 2, see the PUBLISH_REFUSED_ line above); nothing was uploaded. The evidence stays archived in this build; hard gate: stage 6 fails the build.')
+              } else {
+                unstable('SBOMKIT_PUBLISH_SKIPPED: no upload to JFrog or Dependency-Track: the kit refused the upload of this build (publish-check exit 2, see the PUBLISH_REFUSED_ line above); nothing was uploaded. The evidence stays archived in this build; soft gate, build marked UNSTABLE.')
+              }
+            } else if (publishCheck != 0) {
+              error("SBOMKIT_PUBLISH_SKIPPED: publish-check ended with exit ${publishCheck} (see the PUBLISH_REFUSED_ line above); nothing was uploaded.")
+            }
+          }
+          if (env.SBOMKIT_PUBLISH_MODE == 'jfrog-cli' && !signRefused && !publishRefused) {
+            withEnv(sbomKitToolPath() + ["JF_URL=${env.SBOMKIT_JF_URL}"]) {
+              sbomKitWithPristineKit {
+                withCredentials([string(credentialsId: env.SBOMKIT_JF_TOKEN_CREDENTIALS_ID, variable: 'JF_ACCESS_TOKEN')]) {
+                  sbomKitCi('publish-jfrog', 'SBOM kit: upload evidence (JFrog CLI)')
+                }
+              }
+            }
+          }
+          if (env.SBOMKIT_DT_UPLOAD == '1' && !signRefused && !publishRefused) {
+            sbomKitWithPristineKit {
+              withCredentials([string(credentialsId: env.SBOMKIT_DT_API_KEY_CREDENTIALS_ID, variable: 'DT_API_KEY')]) {
+                sbomKitCi('upload-dtrack', 'SBOM kit: upload to Dependency-Track')
+              }
+            }
+          }
+        }
+      }
+    }
+
+    stage('6. Policy gate') {
+      steps {
+        script {
+          int rc = sbomKitCi('gate', 'SBOM kit: policy gate', true)
+          if (rc == 0 && env.SBOMKIT_SIGN_REFUSED == '1' && env.SBOMKIT_GATE_HARD == '1') {
+            // S97: the gate passed, but stage 4 found no gate result of this run to sign under (SIGN_REFUSED_ line)
+            error('SBOMKIT_SIGN_REFUSED: the policy gate passed, but the kit refused to sign the SBOM of this hard-gate build in stage 4; signing is required on a hard-gate build.')
+          } else if (rc == 0 && env.SBOMKIT_DELIVER_REFUSED == '1' && env.SBOMKIT_GATE_HARD == '1') {
+            // S2 (review 02.12.2026): the gate passed, but stage 5 refused to deliver the SBOM (DELIVER_REFUSED_ line);
+            // same rule as both orchestrators and TeamCity (a hard-gate run whose delivery was refused is never green)
+            error('SBOMKIT_DELIVER_FAILED: the policy gate passed, but the SBOM of this hard-gate build was not put into the delivery folder in stage 5 (SBOMKIT_DELIVER_REFUSED); exit 2.')
+          } else if (rc == 0) {
+            echo 'SBOM policy gate: PASS (hard criteria met).'
+          } else if (env.SBOMKIT_GATE_HARD == '1') {
+            error("SBOM policy gate FAILED on a hard-gate build (enforce_gate.py exit ${rc}: 1 = unwaived breach, 2 = scan integrity failure or nothing verified).")
+          } else {
+            unstable("SBOM policy gate: hard criteria not met (enforce_gate.py exit ${rc}); soft gate, build marked UNSTABLE.")
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      script {
+        // R4-F1: a build refused or stopped before the kit started a new run in it archives nothing - the files in the
+        // output directory would be those of an earlier build, published as evidence of this one
+        if (env.SBOMKIT_OUT_DIR && sbomKitOutputIsFromThisBuild()) {
+          // decision 2026-12-02: the kit's archive of the delivery folder (.sbomkit-archive) is never archived
+          archiveArtifacts artifacts: "${env.SBOMKIT_OUT_DIR}/**", excludes: "${env.SBOMKIT_OUT_DIR}/.sbomkit-archive/**",
+                           allowEmptyArchive: true, fingerprint: false
+        }
+      }
+    }
+    cleanup {
+      script {
+        if (env.SBOMKIT_CLEAN_WORKSPACE == '1') {
+          deleteDir()
+        }
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Helpers (shared-library ready: no state besides params/env)
+// ---------------------------------------------------------------------------------------------
+
+/** Parameter > SBOM_DEFAULT_<name> environment variable > built-in default. */
+String sbomKitSetting(String name, String builtin) {
+  def raw = params[name]
+  String value = raw == null ? '' : raw.toString().trim()
+  if (value != '' && value != '(default)') {
+    return value
+  }
+  // env.getProperty(): the script-security sandbox rejects subscript access on env (DefaultGroovyMethods.getAt)
+  def fromEnv = env.getProperty("SBOM_DEFAULT_" + name)
+  if (fromEnv != null && fromEnv.toString().trim() != '') {
+    return fromEnv.toString().trim()
+  }
+  return builtin
+}
+
+boolean sbomKitFlag(String name, boolean builtin) {
+  String v = sbomKitSetting(name, builtin ? 'true' : 'false').toLowerCase()
+  if (v in ['true', '1', 'yes', 'on']) {
+    return true
+  }
+  if (v in ['false', '0', 'no', 'off']) {
+    return false
+  }
+  error("Setting ${name}='${v}' is not a boolean (true/false)")
+  return false
+}
+
+/** Resolve every setting once into SBOMKIT_* environment variables (non-secret values only). */
+void sbomKitResolveSettings() {
+  boolean isRelease = (env.TAG_NAME ?: '').trim() != ''
+  String branch = env.BRANCH_NAME ?: ''
+  String releaseRegex = sbomKitSetting('RELEASE_BRANCH_REGEX', '^(main|master|release/.+)$')
+  if (!isRelease && branch != '') {
+    isRelease = (branch ==~ releaseRegex)
+  }
+  String gateMode = sbomKitSetting('GATE_MODE', 'auto')
+  if (!(gateMode in ['auto', 'soft', 'hard'])) {
+    error("GATE_MODE='${gateMode}' must be auto, soft or hard")
+  }
+  boolean hardGate = (gateMode == 'hard') || (gateMode == 'auto' && isRelease)
+  env.SBOMKIT_GATE_HARD = hardGate ? '1' : '0'
+  env.SBOMKIT_CI = 'jenkins'
+  env.SBOMKIT_BUILD_ID = env.BUILD_NUMBER ?: 'local'
+
+  boolean credsAllowed = (env.CHANGE_FORK ?: '').trim() == ''
+  if (!credsAllowed) {
+    echo 'SBOM: pull request from a fork - no credentials are bound (signing, publishing and Dependency-Track are skipped).'
+  }
+
+  String kitUrl = sbomKitSetting('KIT_GIT_URL', '')
+  env.SBOMKIT_KIT_GIT_URL = kitUrl
+  env.SBOMKIT_KIT_GIT_REF = sbomKitSetting('KIT_GIT_REF', 'main')
+  env.SBOMKIT_KIT_GIT_CREDENTIALS_ID = sbomKitSetting('KIT_GIT_CREDENTIALS_ID', '')
+  if (kitUrl != '') {
+    // Outside the scanned workspace: the kit's own fixtures must never be scanned as product code.
+    env.SBOMKIT_KIT_DIR = "${env.WORKSPACE}@sbomkit"
+  } else {
+    String kitDir = sbomKitSetting('KIT_DIR', 'tools/sbom-kit')
+    boolean absolute = kitDir.startsWith('/') || kitDir.startsWith('\\') || (kitDir ==~ /^[A-Za-z]:.*/)
+    env.SBOMKIT_KIT_DIR = absolute ? kitDir : "${env.WORKSPACE}/${kitDir}"
+  }
+
+  env.SBOMKIT_OUT_DIR = 'build_sbom'
+  env.SBOMKIT_MANIFEST = sbomKitSetting('MANIFEST', '.sbom/manifest.json')
+  env.SBOMKIT_BUILD_COMMAND = sbomKitSetting('BUILD_COMMAND', '')
+  // empty = the kit decides (pipeline_helpers.py select-dist); a fixed 'dist' disabled the auto-mode detection
+  env.SBOMKIT_DIST_DIR = sbomKitSetting('DIST_DIR', '')
+  String artifact = sbomKitSetting('RELEASE_ARTIFACT', '')
+  env.SBOMKIT_ARTIFACT = artifact != '' ? artifact : 'auto'
+  env.SBOMKIT_PYTHON_BIN = sbomKitSetting('PYTHON_BIN', '')
+  env.SBOMKIT_TOOLS_BIN_DIR = sbomKitSetting('TOOLS_BIN_DIR', '')
+  env.SBOMKIT_ALLOW_SYFT_FALLBACK = sbomKitFlag('ALLOW_SYFT_FALLBACK', false) ? '1' : '0'
+  env.SBOMKIT_ALLOW_PARTIAL = sbomKitFlag('ALLOW_PARTIAL', false) ? '1' : '0'
+  env.SBOMKIT_GRYPE_OFFLINE_DB = sbomKitFlag('GRYPE_OFFLINE_DB', false) ? '1' : '0'
+  env.SBOMKIT_SKIP_GRYPE = sbomKitFlag('SKIP_GRYPE', false) ? '1' : '0'
+  if (hardGate && env.SBOMKIT_ALLOW_PARTIAL == '1') {
+    error('SBOMKIT_HARD_GATE_SWITCH_REFUSED: SBOMKIT_ALLOW_PARTIAL is not permitted on hard-gate (release) builds: an SBOM with missing ecosystems is incomplete (CI: SBOMKIT_ALLOW_PARTIAL=1 with SBOMKIT_GATE_HARD=1); unusable input, nothing was run')
+  }
+  // Further kit switches are not build parameters of this template; set them as agent, folder or global environment
+  // variables when needed (read by scripts/sbomkit_ci.sh / Invoke-SbomKitCi.ps1, recorded in the run summary):
+  //   SBOMKIT_ALLOW_EMPTY=1                 empty ecosystem part = WARNING (refused by the kit on hard-gate builds)
+  //   SBOMKIT_ALLOW_NOTHING_AUDITED=1       repository without CI/build file = WARNING (permitted on hard-gate builds)
+  //   SBOMKIT_ALLOW_UNCHECKED_CONTAINERS=1  shipped msi/7z/cab... named per file, not exit 2 (permitted on hard-gate builds)
+  //   SBOMKIT_ALLOW_SCANNER_IGNORES=1       scanner-side ignores trusted (refused by the kit on hard-gate builds)
+  //   SBOMKIT_ALLOW_LEGACY_ABSENT=1         legacy globs select 0 files (legacy removed) = WARNING (permitted on hard-gate builds)
+  //   SBOMKIT_ALLOW_VS_SIDE_BY_SIDE=1   toolchain pin check on an agent with VS 2022 and VS 2026 (when the check runs)
+  //   SBOMKIT_EXPECTED_TOOLSET=v143         expected toolset(s) of the toolchain pin check, comma-separated
+  //   SBOMKIT_COSIGN_SHA256=<hex>           SHA-256 pin of the cosign executable (sign step)
+  //   SBOMKIT_NO_FIX_HARD=xray,blackduck    findings of these scanners without a fixed version count as hard (unknown name = exit 2)
+  //   SBOMKIT_DT_ALLOW_INSECURE_HTTP=1      permit an http:// DT_URL (API key unencrypted)
+
+  Map<String, String> reportPaths = [xray: '', trivy: '', blackduck: '', mend: '']
+  String reports = sbomKitSetting('SCANNER_REPORTS', '')
+  if (reports != '') {
+    reports.split(',').each { entry ->
+      String item = entry.trim()
+      if (item != '') {
+        int eq = item.indexOf('=')
+        String key = eq > 0 ? item.substring(0, eq).trim().toLowerCase() : ''
+        String path = eq > 0 ? item.substring(eq + 1).trim() : ''
+        if (!(key in ['xray', 'trivy', 'blackduck', 'mend']) || path == '') {
+          error("SCANNER_REPORTS entry '${item}' must be <xray|trivy|blackduck|mend>=<path>")
+        }
+        reportPaths[key] = path
+      }
+    }
+  }
+
+  env.SBOMKIT_XRAY_JSON = reportPaths['xray']
+  env.SBOMKIT_TRIVY_JSON = reportPaths['trivy']
+  env.SBOMKIT_BLACKDUCK_JSON = reportPaths['blackduck']
+  env.SBOMKIT_MEND_JSON = reportPaths['mend']
+
+  String signing = sbomKitSetting('SIGNING', 'auto')
+  if (!(signing in ['auto', 'required', 'skip'])) {
+    error("SIGNING='${signing}' must be auto, required or skip")
+  }
+  env.SBOMKIT_COSIGN_KEY_CREDENTIALS_ID = sbomKitSetting('COSIGN_KEY_CREDENTIALS_ID', '')
+  env.SBOMKIT_COSIGN_PASSWORD_CREDENTIALS_ID = sbomKitSetting('COSIGN_PASSWORD_CREDENTIALS_ID', '')
+  boolean keyConfigured = (env.SBOMKIT_COSIGN_KEY_CREDENTIALS_ID ?: '') != '' && (env.SBOMKIT_COSIGN_PASSWORD_CREDENTIALS_ID ?: '') != ''
+  boolean mustSign = (signing == 'required') || (signing == 'auto' && hardGate)
+  if (signing == 'skip') {
+    env.SBOMKIT_SIGN = '0'
+    echo(hardGate ? 'WARNING: SBOM signing explicitly skipped (SIGNING=skip) on a hard-gate build.' : 'SBOM: signing skipped (SIGNING=skip).')
+  } else if (keyConfigured && credsAllowed) {
+    env.SBOMKIT_SIGN = '1'
+  } else if (mustSign) {
+    error('SBOM signing is required (hard-gate build or SIGNING=required) but COSIGN_KEY_CREDENTIALS_ID / COSIGN_PASSWORD_CREDENTIALS_ID are not usable here.')
+  } else {
+    env.SBOMKIT_SIGN = '0'
+    echo 'SBOM: signing skipped (no cosign credentials configured; SIGNING=auto on a soft-gate build).'
+  }
+
+  String publish = sbomKitSetting('PUBLISH_MODE', 'archive')
+  if (!(publish in ['archive', 'jfrog-cli'])) {
+    error("PUBLISH_MODE='${publish}' must be archive or jfrog-cli")
+  }
+  env.SBOMKIT_PUBLISH_MODE = publish
+  env.SBOMKIT_JF_URL = sbomKitSetting('JF_URL', '')
+  env.SBOMKIT_JF_TOKEN_CREDENTIALS_ID = sbomKitSetting('JF_TOKEN_CREDENTIALS_ID', '')
+  env.SBOMKIT_JF_TARGET = sbomKitSetting('JF_TARGET', '')
+  if (publish == 'jfrog-cli') {
+    if (!credsAllowed) {
+      env.SBOMKIT_PUBLISH_MODE = 'archive'
+    } else if (env.SBOMKIT_JF_URL == '' || env.SBOMKIT_JF_TOKEN_CREDENTIALS_ID == '' || env.SBOMKIT_JF_TARGET == '') {
+      error('PUBLISH_MODE=jfrog-cli needs JF_URL, JF_TOKEN_CREDENTIALS_ID and JF_TARGET (no hidden repository defaults).')
+    }
+  }
+
+  env.SBOMKIT_DT_URL = sbomKitSetting('DT_URL', '')
+  env.SBOMKIT_DT_API_KEY_CREDENTIALS_ID = sbomKitSetting('DT_API_KEY_CREDENTIALS_ID', '')
+  boolean dtConfigured = (env.SBOMKIT_DT_URL ?: '') != '' && (env.SBOMKIT_DT_API_KEY_CREDENTIALS_ID ?: '') != ''
+  env.SBOMKIT_DT_UPLOAD = (credsAllowed && dtConfigured) ? '1' : '0'
+  if ((env.SBOMKIT_DT_URL ?: '') != '' && env.SBOMKIT_DT_UPLOAD != '1') {
+    echo 'SBOM: DT_URL is set but no usable DT_API_KEY_CREDENTIALS_ID - Dependency-Track upload skipped.'
+  }
+  env.SBOMKIT_CLEAN_WORKSPACE = sbomKitFlag('CLEAN_WORKSPACE', false) ? '1' : '0'
+
+  // CR-V02: a build command typed into the build form runs on the same agent before the steps that bind the signing
+  // key or publishing tokens, so Build permission alone would be enough to read or misuse them. On such builds only an
+  // administrator-set SBOM_DEFAULT_BUILD_COMMAND (global, folder or node property) is accepted.
+  String buildParam = params.BUILD_COMMAND == null ? '' : params.BUILD_COMMAND.toString().trim()
+  boolean bindsCredentials = env.SBOMKIT_SIGN == '1' || env.SBOMKIT_PUBLISH_MODE == 'jfrog-cli' || env.SBOMKIT_DT_UPLOAD == '1'
+  if (buildParam != '' && bindsCredentials) {
+    error('SBOMKIT_BUILD_COMMAND_PARAMETER_REFUSED: the build parameter BUILD_COMMAND is not accepted on a build that binds signing or publishing credentials (sign=' + env.SBOMKIT_SIGN + ', publish=' + env.SBOMKIT_PUBLISH_MODE + ', dependency-track=' + env.SBOMKIT_DT_UPLOAD + '); set SBOM_DEFAULT_BUILD_COMMAND as a global, folder or node property instead; nothing was run')
+  }
+
+  echo "SBOM settings: gate=${hardGate ? 'hard' : 'soft'} (mode=${gateMode}, release=${isRelease}), sign=${env.SBOMKIT_SIGN}, " +
+       "publish=${env.SBOMKIT_PUBLISH_MODE}, dependency-track=${env.SBOMKIT_DT_UPLOAD}, kit=${env.SBOMKIT_KIT_DIR}"
+}
+
+/** PATH extension for pinned tools (Jenkins PATH+NAME syntax works on Linux and Windows agents). */
+List<String> sbomKitToolPath() {
+  return (env.SBOMKIT_TOOLS_BIN_DIR ?: '') != '' ? ["PATH+SBOMKITTOOLS=${env.SBOMKIT_TOOLS_BIN_DIR}"] : []
+}
+
+/** Run one kit CI command on the current agent; returns the exit code when returnStatus is true. */
+def sbomKitCi(String command, String label, boolean returnStatus = false) {
+  if (!(command in ['generate', 'sign', 'sign-check', 'publish-check', 'deliver-sbom', 'publish-jfrog', 'upload-dtrack', 'gate'])) {
+    error("Unknown kit CI command '${command}'")
+  }
+  return withEnv(["SBOMKIT_CMD=${command}"]) {
+    if (isUnix()) {
+      return sh(label: label, returnStatus: returnStatus, script: '''#!/usr/bin/env bash
+set -euo pipefail
+exec bash "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" "$SBOMKIT_CMD"
+''')
+    }
+    return powershell(label: label, returnStatus: returnStatus, script: '''
+$ErrorActionPreference = 'Stop'
+& (Join-Path $env:SBOMKIT_KIT_DIR 'scripts/Invoke-SbomKitCi.ps1') $env:SBOMKIT_CMD
+exit $(if ($null -eq $LASTEXITCODE) { 1 } else { [int]$LASTEXITCODE })
+''')
+  }
+}
+
+/** CR-V02: stash the kit's scripts (kept on the controller) before the product build can change the kit directory. */
+void sbomKitStashKit() {
+  dir(env.SBOMKIT_KIT_DIR) {
+    stash(name: 'sbomkit-pristine', includes: 'scripts/**,schema/**', useDefaultExcludes: true)
+  }
+  env.SBOMKIT_KIT_STASHED = '1'
+}
+
+/**
+ * CR-V02: run body with SBOMKIT_KIT_DIR on a fresh copy of the kit stashed before the product build (a no-op when no
+ * product build ran). Limit: a process the build left running on this agent can still change files here; full
+ * isolation needs signing on another agent (see docs/JENKINS_INTEGRATION.md).
+ */
+def sbomKitWithPristineKit(Closure body) {
+  if (env.SBOMKIT_KIT_STASHED != '1') {
+    return body()
+  }
+  String pristine = env.WORKSPACE + '@sbomkit-pristine'
+  dir(pristine) {
+    deleteDir()
+  }
+  dir(pristine) {
+    unstash('sbomkit-pristine')
+  }
+  return withEnv(['SBOMKIT_KIT_DIR=' + pristine]) {
+    body()
+  }
+}
+
+/** Run a free-form step (product build) on Linux or Windows. */
+def sbomKitRun(String label, String unixScript, String windowsScript) {
+  if (isUnix()) {
+    return sh(label: label, script: unixScript)
+  }
+  return powershell(label: label, script: windowsScript)
+}
+
+/** R4-F1: run_id of the kit's run marker <out>/.sbom-kit-run.json (scripts/sbom_run_state.py); '' = no marker. */
+String sbomKitRunId() {
+  String file = "${env.SBOMKIT_OUT_DIR}/.sbom-kit-run.json"
+  if (!fileExists(file)) {
+    return ''
+  }
+  String text = readFile(file: file, encoding: 'UTF-8')
+  int key = text.indexOf('"run_id"')
+  int colon = key < 0 ? -1 : text.indexOf(':', key)
+  int open = colon < 0 ? -1 : text.indexOf('"', colon)
+  int close = open < 0 ? -1 : text.indexOf('"', open + 1)
+  return close < 0 ? '' : text.substring(open + 1, close)
+}
+
+/** R4-F1: true only when the generate step of this build started a new kit run (a new run_id in the run marker). */
+boolean sbomKitOutputIsFromThisBuild() {
+  String before = env.SBOMKIT_PREVIOUS_RUN_ID ?: ''
+  String reason = ''
+  if (before == '') {
+    reason = 'the generate step did not start in this build'
+  } else {
+    String now = sbomKitRunId()
+    if (now == '') {
+      reason = 'the kit wrote no run marker in this build'
+    } else if (now == before) {
+      reason = 'the kit started no new run in this build (run_id ' + now + ' was left by an earlier build)'
+    }
+  }
+  if (reason != '') {
+    echo('SBOMKIT_ARCHIVE_SKIPPED: nothing archived from ' + env.SBOMKIT_OUT_DIR + ': ' + reason + '; its files would belong to an earlier build')
+    return false
+  }
+  return true
+}
+
+/** Check build_sbom/sbom-run-summary.properties (orchestrator hand-off) and log the product identity. */
+void sbomKitLoadSummary() {
+  String file = "${env.SBOMKIT_OUT_DIR}/sbom-run-summary.properties"
+  if (!fileExists(file)) {
+    error("SBOM orchestrator did not write ${file}")
+  }
+  Map<String, String> summary = [:]
+  readFile(file: file, encoding: 'UTF-8').readLines().each { line ->
+    int eq = line.indexOf('=')
+    if (eq > 0) {
+      summary[line.substring(0, eq).trim()] = line.substring(eq + 1)
+    }
+  }
+  if ((summary['sbom'] ?: '') == '' || !fileExists(summary['sbom'])) {
+    error('SBOM orchestrator summary does not point to an existing product SBOM')
+  }
+  echo "SBOM: ${summary['product_name']} ${summary['product_version']}, artifact='${summary['artifact'] ?: 'none'}'"
+}

@@ -1,0 +1,40 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-00000000a001",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-29T00:00:00Z",
+    "tools": {"components": [{"type": "application", "name": "merge_sboms.py", "version": "1.0.0"}]},
+    "properties": [
+      {"name": "sbomkit:merge:marked_part_root_refs", "value": "[\"nest-root\", \"nestvendor@1.0:nest-root\", \"nestvendor@1.0:inner\"]"}
+    ],
+    "component": {
+      "type": "application", "bom-ref": "nest-root", "name": "nestvendor", "version": "1.0",
+      "purl": "pkg:generic/nestvendor@1.0",
+      "properties": [{"name": "sbomkit:merge:part_root", "value": "true"}]
+    }
+  },
+  "components": [
+    {
+      "type": "library", "bom-ref": "inner", "name": "innerlib", "version": "2.0",
+      "purl": "pkg:generic/innerlib@2.0",
+      "supplier": {"name": "Example Vendor"},
+      "licenses": [{"license": {"id": "MIT"}}],
+      "properties": [{"name": "sbomkit:merge:part_root", "value": "true"},
+                     {"name": "sbomkit:placeholder:version", "value": "true"},
+                     {"name": "vendor:keep", "value": "1"}],
+      "components": [
+        {
+          "type": "library", "bom-ref": "deep", "name": "deeplib",
+          "purl": "pkg:generic/deeplib",
+          "properties": [{"name": "sbomkit:merge:part_root", "value": "true"}]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {"ref": "nest-root", "dependsOn": ["inner"]},
+    {"ref": "inner", "dependsOn": ["deep"]}
+  ]
+}

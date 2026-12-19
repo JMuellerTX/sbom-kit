@@ -1,0 +1,16 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:00000000-0000-4000-8000-00000000a002",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-29T00:00:00Z",
+    "component": {"type": "application", "bom-ref": "plain-root", "name": "plainpart", "version": "1.0",
+                  "purl": "pkg:generic/plainpart@1.0"}
+  },
+  "components": [
+    {"type": "library", "bom-ref": "inner", "name": "innerlib", "version": "2.0", "purl": "pkg:generic/innerlib@2.0",
+     "supplier": {"name": "Example Vendor"}, "licenses": [{"license": {"id": "MIT"}}]}
+  ],
+  "dependencies": [{"ref": "plain-root", "dependsOn": ["inner"]}]
+}

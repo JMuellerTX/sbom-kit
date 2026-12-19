@@ -1,0 +1,22 @@
+# OPTIONAL (not loaded by default): native Windows build agent for the testbed.
+# Enable: copy this file into ../casc/ and restart the controller (.\down.ps1; .\up.ps1).
+# Then run windows-agent/connect-windows-agent.ps1 on the Windows host/VM (see README.md, section
+# "Windows agent"). Labels match what templates/Jenkinsfile.sbom selects via AGENT_LABEL, e.g.
+# AGENT_LABEL="windows" or "windows && vs2022 && toolset-v143" for MSVC v143 pin tests.
+# No label "sbom" here (CR-V12): it is the template's default AGENT_LABEL and must keep selecting only the Linux
+# agent with the pinned tools, also when this node is enabled.
+jenkins:
+  nodes:
+    - permanent:
+        name: "windows-1"
+        labelString: "windows vs2022 toolset-v143"
+        numExecutors: 1
+        remoteFS: "C:\\ci-agent"
+        mode: EXCLUSIVE
+        launcher:
+          inbound:
+            workDirSettings:
+              disabled: false
+              failIfWorkDirIsMissing: false
+              internalDir: "remoting"
+        retentionStrategy: "always"

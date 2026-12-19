@@ -1,0 +1,15 @@
+{
+  "artifacts": [
+    {
+      "general": {"component_id": "exampleapp:1.0.0", "name": "exampleapp-1.0.0.whl", "path": "default/example-repo/exampleapp-1.0.0.whl", "pkg_type": "Pypi", "sha256": "0000000000000000000000000000000000000000000000000000000000000000"},
+      "issues": [
+        {"issue_id": "XRAY-000001", "summary": "Requests Authorization header leak", "description": "", "issue_type": "security", "severity": "High",
+         "provider": "JFrog", "cves": [{"cve": "CVE-2018-18074", "cvss_v3": "7.5/CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"}],
+         "created": "2026-11-28T10:00:00Z", "impact_path": ["default/example-repo/exampleapp-1.0.0.whl/requests:2.19.0"]}
+      ],
+      "licenses": [],
+      "operational_risks": []
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,152 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:2013a043-151f-4f67-8776-a6c2e7365f04",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "merge_sboms.py",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "NestApp@2.0.0",
+      "name": "NestApp",
+      "version": "2.0.0"
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "nestvendor@1.0:nest-root",
+      "name": "nestvendor",
+      "version": "1.0",
+      "purl": "pkg:generic/nestvendor@1.0",
+      "properties": [
+        {
+          "name": "sbomkit:merge:part_root",
+          "value": "true"
+        }
+      ],
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "nestvendor@1.0:inner",
+          "supplier": {
+            "name": "Example Vendor"
+          },
+          "name": "innerlib",
+          "version": "2.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:generic/innerlib@2.0",
+          "properties": [
+            {
+              "name": "sbomkit:merge:part_root",
+              "value": "true"
+            },
+            {
+              "name": "sbomkit:placeholder:version",
+              "value": "true"
+            },
+            {
+              "name": "vendor:keep",
+              "value": "1"
+            }
+          ],
+          "components": [
+            {
+              "type": "library",
+              "bom-ref": "nestvendor@1.0:deep",
+              "name": "deeplib",
+              "purl": "pkg:generic/deeplib",
+              "properties": [
+                {
+                  "name": "sbomkit:merge:part_root",
+                  "value": "true"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "plainpart@1.0:plain-root",
+      "name": "plainpart",
+      "version": "1.0",
+      "purl": "pkg:generic/plainpart@1.0",
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "plainpart@1.0:inner",
+          "supplier": {
+            "name": "Example Vendor"
+          },
+          "name": "innerlib",
+          "version": "2.0",
+          "licenses": [
+            {
+              "license": {
+                "id": "MIT"
+              }
+            }
+          ],
+          "purl": "pkg:generic/innerlib@2.0"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "nestvendor@1.0:nest-root",
+      "dependsOn": [
+        "nestvendor@1.0:inner"
+      ]
+    },
+    {
+      "ref": "nestvendor@1.0:inner",
+      "dependsOn": [
+        "nestvendor@1.0:deep"
+      ]
+    },
+    {
+      "ref": "plainpart@1.0:plain-root",
+      "dependsOn": [
+        "plainpart@1.0:inner"
+      ]
+    },
+    {
+      "ref": "NestApp@2.0.0",
+      "dependsOn": [
+        "nestvendor@1.0:nest-root",
+        "plainpart@1.0:plain-root"
+      ]
+    }
+  ],
+  "declarations": {
+    "assessors": [],
+    "attestations": [],
+    "claims": [],
+    "evidence": [],
+    "targets": {
+      "organizations": [],
+      "components": [],
+      "services": []
+    }
+  },
+  "definitions": {
+    "standards": []
+  }
+}

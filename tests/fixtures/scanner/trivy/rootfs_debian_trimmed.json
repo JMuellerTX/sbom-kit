@@ -1,0 +1,317 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a22871-9fa0-76f9-b22f-0fd6cf32a255",
+  "CreatedAt": "2026-11-29T18:54:24.8004571+01:00",
+  "ArtifactName": "t_rootfs",
+  "ArtifactType": "filesystem",
+  "Metadata": {
+    "OS": {
+      "Family": "debian",
+      "Name": "11.6",
+      "EOSL": true
+    }
+  },
+  "Results": [
+    {
+      "Target": "t_rootfs (debian 11.6)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Packages": [
+        {
+          "ID": "libtiff5@4.2.0-1+deb11u1",
+          "Name": "libtiff5",
+          "Identifier": {
+            "PURL": "pkg:deb/debian/libtiff5@4.2.0-1%2Bdeb11u1?arch=amd64&distro=debian-11.6",
+            "UID": "2a80efbf50f1631c"
+          },
+          "Version": "4.2.0",
+          "Release": "1+deb11u1",
+          "Arch": "amd64",
+          "SrcName": "tiff",
+          "SrcVersion": "4.2.0",
+          "SrcRelease": "1+deb11u1",
+          "Maintainer": "Debian PhotoTools Maintainers <pkg-phototools-devel@lists.alioth.debian.org>",
+          "Repository": {
+            "Class": "official"
+          },
+          "AnalyzedBy": "dpkg"
+        },
+        {
+          "ID": "openssl@1.1.1n-0+deb11u3",
+          "Name": "openssl",
+          "Identifier": {
+            "PURL": "pkg:deb/debian/openssl@1.1.1n-0%2Bdeb11u3?arch=amd64&distro=debian-11.6",
+            "UID": "76b18a622a047e2c"
+          },
+          "Version": "1.1.1n",
+          "Release": "0+deb11u3",
+          "Arch": "amd64",
+          "SrcName": "openssl",
+          "SrcVersion": "1.1.1n",
+          "SrcRelease": "0+deb11u3",
+          "Maintainer": "Debian OpenSSL Team <pkg-openssl-devel@alioth-lists.debian.net>",
+          "Repository": {
+            "Class": "official"
+          },
+          "AnalyzedBy": "dpkg"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2022-3970",
+          "VendorIDs": [
+            "DSA-5333-1"
+          ],
+          "PkgID": "libtiff5@4.2.0-1+deb11u1",
+          "PkgName": "libtiff5",
+          "PkgIdentifier": {
+            "PURL": "pkg:deb/debian/libtiff5@4.2.0-1%2Bdeb11u1?arch=amd64&distro=debian-11.6",
+            "UID": "2a80efbf50f1631c"
+          },
+          "InstalledVersion": "4.2.0-1+deb11u1",
+          "FixedVersion": "4.2.0-1+deb11u3",
+          "Status": "fixed",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2022-3970",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          },
+          "Fingerprint": "sha256:16ee4e8b269e387d8b3208c86be8446f2ffad275bffb2e027705d7459974c14d",
+          "Title": "libtiff: integer overflow in function TIFFReadRGBATileExt of the file",
+          "Description": "A vulnerability was found in LibTIFF. It has been classified as critical. This affects the function TIFFReadRGBATileExt of the file libtiff/tif_getimage.c. The manipulation leads to integer overflow. It is possible to initiate the attack remotely. The exploit has been disclosed to the public and may be used. The name of the patch is 227500897dfb07fb7d27f7aa570050e62617e3be. It is recommended to apply a patch to fix this issue. The identifier VDB-213549 was assigned to this vulnerability.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-189"
+          ],
+          "VendorSeverity": {
+            "alma": 2,
+            "amazon": 3,
+            "cbl-mariner": 3,
+            "julia": 3,
+            "nvd": 3,
+            "oracle-oval": 2,
+            "photon": 3,
+            "redhat": 2,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "julia": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 8.8
+            }
+          },
+          "References": [
+            "https://access.redhat.com/errata/RHSA-2023:2883",
+            "https://access.redhat.com/security/cve/CVE-2022-3970",
+            "https://bugs.chromium.org/p/oss-fuzz/issues/detail?id=53137",
+            "https://bugzilla.redhat.com/2142742",
+            "https://bugzilla.redhat.com/2148918",
+            "https://errata.almalinux.org/8/ALSA-2023-2883.html",
+            "https://gitlab.com/libtiff/libtiff/-/commit/227500897dfb07fb7d27f7aa570050e62617e3be",
+            "https://linux.oracle.com/cve/CVE-2022-3970.html",
+            "https://linux.oracle.com/errata/ELSA-2023-2883.html",
+            "https://lists.debian.org/debian-lts-announce/2023/01/msg00018.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2022-3970",
+            "https://oss-fuzz.com/download?testcase_id=5738253143900160",
+            "https://security.netapp.com/advisory/ntap-20221215-0009/",
+            "https://support.apple.com/kb/HT213841",
+            "https://support.apple.com/kb/HT213843",
+            "https://ubuntu.com/security/notices/USN-5743-1",
+            "https://ubuntu.com/security/notices/USN-5743-2",
+            "https://ubuntu.com/security/notices/USN-5841-1",
+            "https://vuldb.com/?id.213549",
+            "https://www.cve.org/CVERecord?id=CVE-2022-3970"
+          ],
+          "PublishedDate": "2022-11-13T08:15:16.047Z",
+          "LastModifiedDate": "2026-06-17T05:00:40.92Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2023-52355",
+          "PkgID": "libtiff5@4.2.0-1+deb11u1",
+          "PkgName": "libtiff5",
+          "PkgIdentifier": {
+            "PURL": "pkg:deb/debian/libtiff5@4.2.0-1%2Bdeb11u1?arch=amd64&distro=debian-11.6",
+            "UID": "2a80efbf50f1631c"
+          },
+          "InstalledVersion": "4.2.0-1+deb11u1",
+          "Status": "will_not_fix",
+          "SeveritySource": "nvd",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-52355",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          },
+          "Fingerprint": "sha256:cb8d22af15dfe1382881b989f1f841ea07b947ab95d69b77fdd982b71e1652d2",
+          "Title": "libtiff: TIFFRasterScanlineSize64 produce too-big size and could cause OOM",
+          "Description": "An out-of-memory flaw was found in libtiff that could be triggered by passing a crafted tiff file to the TIFFRasterScanlineSize64() API. This flaw allows a remote attacker to cause a denial of service via a crafted input with a size smaller than 379 KB.",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-787"
+          ],
+          "VendorSeverity": {
+            "julia": 3,
+            "nvd": 3,
+            "oracle-oval": 3,
+            "photon": 3,
+            "redhat": 2,
+            "rocky": 2
+          },
+          "CVSS": {
+            "julia": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            },
+            "nvd": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+              "V3Score": 7.5
+            }
+          },
+          "References": [
+            "https://access.redhat.com/errata/RHSA-2025:20801",
+            "https://access.redhat.com/errata/RHSA-2025:21994",
+            "https://access.redhat.com/errata/RHSA-2025:23078",
+            "https://access.redhat.com/errata/RHSA-2025:23079",
+            "https://access.redhat.com/errata/RHSA-2025:23080",
+            "https://access.redhat.com/errata/RHSA-2026:3461",
+            "https://access.redhat.com/errata/RHSA-2026:3462",
+            "https://access.redhat.com/errata/RHSA-2026:41892",
+            "https://access.redhat.com/errata/RHSA-2026:43537",
+            "https://access.redhat.com/errata/RHSA-2026:49671",
+            "https://access.redhat.com/errata/RHSA-2026:73909",
+            "https://access.redhat.com/errata/RHSA-2026:73959",
+            "https://access.redhat.com/errata/RHSA-2026:73960",
+            "https://access.redhat.com/errata/RHSA-2026:73961",
+            "https://access.redhat.com/errata/RHSA-2026:73962",
+            "https://access.redhat.com/errata/RHSA-2026:74458",
+            "https://access.redhat.com/errata/RHSA-2026:74459",
+            "https://access.redhat.com/errata/RHSA-2026:74460",
+            "https://access.redhat.com/errata/RHSA-2026:74461",
+            "https://access.redhat.com/errata/RHSA-2026:74462",
+            "https://access.redhat.com/errata/RHSA-2026:74463",
+            "https://access.redhat.com/errata/RHSA-2026:74674",
+            "https://access.redhat.com/security/cve/CVE-2023-52355",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2251326",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2251344",
+            "https://creativecommons.org/licenses/by/4.0/",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-52355",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2023-52356",
+            "https://errata.rockylinux.org/RLSA-2025:20801",
+            "https://gitlab.com/libtiff/libtiff/-/issues/621",
+            "https://linux.oracle.com/cve/CVE-2023-52355.html",
+            "https://linux.oracle.com/errata/ELSA-2026-41892.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2023-52355",
+            "https://www.cve.org/CVERecord?id=CVE-2023-52355"
+          ],
+          "PublishedDate": "2024-01-25T20:15:38.353Z",
+          "LastModifiedDate": "2026-11-24T01:17:19.847Z"
+        },
+        {
+          "VulnerabilityID": "CVE-2026-12912",
+          "PkgID": "libtiff5@4.2.0-1+deb11u1",
+          "PkgName": "libtiff5",
+          "PkgIdentifier": {
+            "PURL": "pkg:deb/debian/libtiff5@4.2.0-1%2Bdeb11u1?arch=amd64&distro=debian-11.6",
+            "UID": "2a80efbf50f1631c"
+          },
+          "InstalledVersion": "4.2.0-1+deb11u1",
+          "Status": "affected",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-12912",
+          "DataSource": {
+            "ID": "debian",
+            "Name": "Debian Security Tracker",
+            "URL": "https://salsa.debian.org/security-tracker-team/security-tracker"
+          },
+          "Fingerprint": "sha256:641cb477e9c81f33630279cc9501af031dbcdbb19cd414286e98631f28661b90",
+          "Title": "libtiff: libtiff: Heap-based buffer overflow via crafted PixarLog-compressed TIFF image",
+          "Description": "A flaw was found in libtiff. A remote attacker could exploit this vulnerability by providing a specially crafted PixarLog-compressed TIFF image. This issue occurs when decoding Pixarlog codec images with the PIXARLOGDATAFMT_8BITABGR output format and a specific stride value, leading to a heap-based buffer overflow. This could potentially result in arbitrary code execution or a denial of service (DoS).",
+          "Severity": "HIGH",
+          "CweIDs": [
+            "CWE-122"
+          ],
+          "VendorSeverity": {
+            "alma": 3,
+            "amazon": 3,
+            "azure": 3,
+            "oracle-oval": 3,
+            "photon": 3,
+            "redhat": 3,
+            "rocky": 3,
+            "ubuntu": 2
+          },
+          "CVSS": {
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:H/A:H",
+              "V3Score": 7.3
+            }
+          },
+          "References": [
+            "https://access.redhat.com/errata/RHSA-2026:34890",
+            "https://access.redhat.com/errata/RHSA-2026:41892",
+            "https://access.redhat.com/errata/RHSA-2026:42668",
+            "https://access.redhat.com/errata/RHSA-2026:47183",
+            "https://access.redhat.com/errata/RHSA-2026:47184",
+            "https://access.redhat.com/errata/RHSA-2026:49671",
+            "https://access.redhat.com/errata/RHSA-2026:50774",
+            "https://access.redhat.com/errata/RHSA-2026:54638",
+            "https://access.redhat.com/errata/RHSA-2026:54640",
+            "https://access.redhat.com/errata/RHSA-2026:54642",
+            "https://access.redhat.com/errata/RHSA-2026:58545",
+            "https://access.redhat.com/errata/RHSA-2026:58553",
+            "https://access.redhat.com/errata/RHSA-2026:58554",
+            "https://access.redhat.com/errata/RHSA-2026:58556",
+            "https://access.redhat.com/errata/RHSA-2026:61657",
+            "https://access.redhat.com/errata/RHSA-2026:69292",
+            "https://access.redhat.com/errata/RHSA-2026:73909",
+            "https://access.redhat.com/errata/RHSA-2026:73959",
+            "https://access.redhat.com/errata/RHSA-2026:73960",
+            "https://access.redhat.com/errata/RHSA-2026:73961",
+            "https://access.redhat.com/errata/RHSA-2026:73962",
+            "https://access.redhat.com/errata/RHSA-2026:74458",
+            "https://access.redhat.com/errata/RHSA-2026:74459",
+            "https://access.redhat.com/errata/RHSA-2026:74460",
+            "https://access.redhat.com/errata/RHSA-2026:74461",
+            "https://access.redhat.com/errata/RHSA-2026:74462",
+            "https://access.redhat.com/errata/RHSA-2026:74463",
+            "https://access.redhat.com/errata/RHSA-2026:74674",
+            "https://access.redhat.com/errata/RHSA-2026:83550",
+            "https://access.redhat.com/security/cve/CVE-2026-12912",
+            "https://bugzilla.redhat.com/2492871",
+            "https://bugzilla.redhat.com/show_bug.cgi?id=2492871",
+            "https://creativecommons.org/licenses/by/4.0/",
+            "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-12912",
+            "https://errata.almalinux.org/8/ALSA-2026-47184.html",
+            "https://errata.rockylinux.org/RLSA-2026:42668",
+            "https://gitlab.com/libtiff/libtiff/-/merge_requests/873",
+            "https://gitlab.com/libtiff/libtiff/-/work_items/824",
+            "https://linux.oracle.com/cve/CVE-2026-12912.html",
+            "https://linux.oracle.com/errata/ELSA-2026-61657-0.html",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-12912",
+            "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-12912.json",
+            "https://ubuntu.com/security/notices/USN-9205-1",
+            "https://www.cve.org/CVERecord?id=CVE-2026-12912"
+          ],
+          "PublishedDate": "2026-06-29T17:16:28.23Z",
+          "LastModifiedDate": "2026-11-23T15:17:32.167Z"
+        }
+      ]
+    }
+  ]
+}

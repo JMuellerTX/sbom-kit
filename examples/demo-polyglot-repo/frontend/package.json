@@ -1,0 +1,9 @@
+{
+  "name": "demo-polyglot-ui",
+  "version": "1.2.3",
+  "private": true,
+  "license": "LicenseRef-ExampleCorp-Commercial",
+  "dependencies": {
+    "example-dual-licensed-lib": "^1.2.3"
+  }
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "scan_id": "11111111-2222-4333-8444-555555555555",
+    "violations": [
+      {
+        "summary": "Requests before 2.20.0 sends an HTTP Authorization header to an http URI upon redirect",
+        "severity": "High",
+        "type": "security",
+        "components": {
+          "pypi://requests:2.19.0": {
+            "fixed_versions": ["[2.20.0]"],
+            "impact_paths": [[{"component_id": "pypi://exampleapp:1.0.0"}, {"component_id": "pypi://requests:2.19.0"}]]
+          }
+        },
+        "watch_name": "example-watch",
+        "issue_id": "XRAY-000001",
+        "cves": [{"cve": "CVE-2018-18074", "cvss_v3_score": "7.5", "cvss_v3_vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"}],
+        "references": ["https://nvd.nist.gov/vuln/detail/CVE-2018-18074"],
+        "fail_build": true,
+        "ignore_url": "https://xray.example.invalid/ui/ignore/XRAY-000001",
+        "policies": [{"policy": "example-security", "rule": "high-and-above", "is_blocking": true, "ignore_rule_id": ""}]
+      }
+    ],
+    "component_id": "pypi://exampleapp:1.0.0",
+    "package_type": "pypi",
+    "status": "completed"
+  }
+]

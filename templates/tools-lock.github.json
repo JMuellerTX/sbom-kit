@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "base_url_template": "https://github.com/anchore",
+  "tools": {
+    "syft": {
+      "version": "1.45.1",
+      "artifacts": {
+        "linux_amd64": {
+          "relative_path": "syft/releases/download/v1.45.1/syft_1.45.1_linux_amd64.tar.gz",
+          "url": "https://github.com/anchore/syft/releases/download/v1.45.1/syft_1.45.1_linux_amd64.tar.gz",
+          "sha256": "20c84195e24927f50a3b2269946be51f4c4abc9d2f145fee7388b4199149f716",
+          "binary_name": "syft"
+        },
+        "windows_amd64": {
+          "relative_path": "syft/releases/download/v1.45.1/syft_1.45.1_windows_amd64.zip",
+          "url": "https://github.com/anchore/syft/releases/download/v1.45.1/syft_1.45.1_windows_amd64.zip",
+          "sha256": "a9d12c26521e09213745884b8b7dc361dff83188c3a1ada0da1af71012dbcd52",
+          "binary_name": "syft.exe"
+        }
+      }
+    },
+    "grype": {
+      "version": "0.114.0",
+      "artifacts": {
+        "linux_amd64": {
+          "relative_path": "grype/releases/download/v0.114.0/grype_0.114.0_linux_amd64.tar.gz",
+          "url": "https://github.com/anchore/grype/releases/download/v0.114.0/grype_0.114.0_linux_amd64.tar.gz",
+          "sha256": "edda0968d8827daab01d32b3cd7de192ae0915005e7bbfcfef9e68e79bc43343",
+          "binary_name": "grype"
+        },
+        "windows_amd64": {
+          "relative_path": "grype/releases/download/v0.114.0/grype_0.114.0_windows_amd64.zip",
+          "url": "https://github.com/anchore/grype/releases/download/v0.114.0/grype_0.114.0_windows_amd64.zip",
+          "sha256": "64eb27212b01deadfaa29259e463f4677b28f5cc3e6a9947e2863ce6dd181f97",
+          "binary_name": "grype.exe"
+        }
+      }
+    }
+  }
+}

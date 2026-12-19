@@ -1,0 +1,23 @@
+{
+  "totalCount": 1,
+  "items": [
+    {
+      "componentName": "requests",
+      "componentVersionName": "2.19.0",
+      "componentVersionOriginId": "requests/2.19.0",
+      "componentVersionOriginName": "pypi",
+      "packageUrl": "pkg:pypi/requests@2.19.0",
+      "ignored": false,
+      "vulnerability": {
+        "vulnerabilityId": "CVE-2018-18074",
+        "severity": "HIGH",
+        "baseScore": 7.5,
+        "remediationStatus": "NEW",
+        "relatedVulnerability": ""
+      },
+      "_meta": {"href": "https://blackduck.example.invalid/api/projects/p/versions/v/vulnerable-bom-components/1"}
+    }
+  ],
+  "appliedFilters": [],
+  "_meta": {"href": "https://blackduck.example.invalid/api/projects/p/versions/v/vulnerable-bom-components"}
+}

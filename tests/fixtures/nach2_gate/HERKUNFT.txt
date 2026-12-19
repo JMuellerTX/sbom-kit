@@ -1,0 +1,19 @@
+Herkunft der Fixtures fuer tests/test_nach2_gate.py (echte Ausgaben, nicht von Hand geschrieben)
+=================================================================================================
+
+Werkzeug : trivy 0.76.2 (offizielles Release, wie tests/fixtures/scanner/trivy/HERKUNFT.txt), DB vom 29.11.2026
+Erzeugt  : 29.11.2026 durch den Gegenpruefer der Runde "Nachbesserung" (Bereich gate), Windows Server 2025
+Eingabe  : synthetische requirements.txt (Django==2.0.0, requests==2.19.0, urllib3==1.24.1, PyYAML==5.3);
+           ArtifactName/Target sind relative Probenpfade, keine Rechner- oder Benutzernamen.
+
+trivy_fs_pip_reference_cves.json
+  trivy fs --format json <Ordner mit requirements.txt (nur urllib3==1.24.1 betroffen)>
+  Drei HIGH-Funde zu urllib3 (CVE-2025-66418, CVE-2025-66471, CVE-2026-21441), jeder mit Fix-Version. Jede der drei
+  traegt in "References" die CVE-Nummern der beiden anderen (cve.mitre.org-Links); "VendorIDs" nennt je genau eine
+  GHSA. Grundlage fuer G2-gate-01: eine CVE aus einer Referenz-URL ist kein Alias.
+
+trivy_fs_ignore_status_fixed_show_suppressed.json
+  trivy fs --format json --ignore-status fixed --show-suppressed <requirements.txt oben>
+  "Results[0].Packages" nennt alle vier Pakete, "Vulnerabilities" fehlt ganz, "ExperimentalModifiedFindings" ebenso:
+  der Filter verwirft 44 Funde spurlos (ohne Filter: 44). Grundlage fuer G2-gate-08 (Doku-Grenze; ein Abgleich
+  Paketzahl gegen SBOM faengt das nicht, die Paketzahl ist mit und ohne Filter 4).

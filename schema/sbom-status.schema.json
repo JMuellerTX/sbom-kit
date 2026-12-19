@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/schemas/sbom-status.schema.json",
+  "title": "SBOM kit run status (sbom_status.json, one per pipeline run)",
+  "description": "Written by pipeline_helpers.py status-file in both pipelines; read by summarize_sbom_status.py. No secrets, no absolute paths, no user names: references are repository-relative. Schema 1.1: delivery (written not_recorded before the gate; the E6 delivery result is added by sbom_run_state.py deliver / finish --amend, which re-records the file in the run marker; target relative to the delivery folder).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "generated_at", "product", "mode", "gate_mode", "sdk_scan", "maturity", "maturity_note", "components", "declared_components", "declared_without_id", "supplier_sbom_missing", "supplier_sbom_status", "missing_supplier_sboms", "delivery"],
+  "properties": {
+    "schema": { "const": "sbomkit-run-status" },
+    "schema_version": { "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "generated_at": { "type": "string" },
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "version_placeholder"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "version_placeholder": { "type": "boolean" },
+        "version_base": { "type": "string" },
+        "build_number": { "type": "string" }
+      }
+    },
+    "mode": { "enum": ["auto", "manifest"] },
+    "gate_mode": { "type": "string" },
+    "sdk_scan": { "enum": ["on", "off", "staging", ""] },
+    "maturity": { "type": "string" },
+    "maturity_note": { "type": "string", "description": "S1: why the maturity level is capped at 1 although nothing is missing (SDK check off or nothing checked); empty when no cap applies" },
+    "components": { "type": "integer", "minimum": 0 },
+    "declared_components": { "type": "string" },
+    "declared_without_id": { "type": "string" },
+    "supplier_sbom_missing": { "type": "integer", "minimum": 0 },
+    "supplier_sbom_status": { "type": "string" },
+    "missing_supplier_sboms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "version", "reference", "declared"],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "reference": { "type": "string" },
+          "declared": { "type": "boolean" }
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "target", "sha256", "archived"],
+      "properties": {
+        "status": { "type": "string", "pattern": "^(not_recorded|delivered|skipped:[A-Za-z0-9_]+|refused:[A-Z0-9_]+|failed:[A-Z0-9_]+)$" },
+        "target": { "type": "string", "description": "delivered: path relative to the delivery folder (dist_dir), e.g. sbom/<product>.cdx.json; else empty" },
+        "sha256": { "type": "string", "pattern": "^([0-9a-f]{64})?$" },
+        "archived": { "type": "integer", "minimum": 0, "description": "schema 1.2: files this run moved out of the delivery folder into <out-dir>/.sbomkit-archive (never deleted)" }
+      }
+    }
+  }
+}

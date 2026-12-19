@@ -1,0 +1,30 @@
+Herkunft der Xray-Fixtures: NACH VEROEFFENTLICHTEN SCHEMATA NACHGEBAUT (keine Xray-Instanz verfuegbar)
+=====================================================================================================
+
+Werte (Komponente, CVE, IDs, URLs mit .invalid) sind ausgedacht; die Feldnamen, Typen und die Huelle stammen aus den
+genannten oeffentlichen Quellen, Stand 29.11.2026. Kein Bericht hier stammt von einem echten Xray-Lauf.
+
+jf_scan_json_violation.json, jf_scan_json_violation_ignored_by_rule.json, jf_scan_json_clean.json
+  Quelle: github.com/jfrog/jfrog-client-go, xray/services/scan.go (struct ScanResponse, Violation, Vulnerability,
+          License, Cve, Component, Policy). Alle Felder sind omitempty: ein sauberer Lauf hat nur scan_id,
+          component_id, package_type, status. Der Ignore-Vermerk steht in violations[].policies[].ignore_rule_id
+          (struct Policy), NICHT auf der Violation selbst; jede Violation traegt ignore_url (Link zum Anlegen einer
+          Regel, kein Vermerk). Gegenprobe: github.com/jfrog/xray-client-java,
+          src/test/resources/scan/graph/response-violation-with-research.json (policies[].ignore_rule_id = "").
+violations_api_v1_partial.json
+  Quelle: docs.jfrog.com/security/reference/get-violations.md (POST /api/v1/violations): Antwort
+          {total_violations, violations[]}, Violation mit description, severity, type, infected_components (Strings),
+          created, watch_name, issue_id, violation_details_url, impacted_artifacts, applicability; is_ignored nur mit
+          filters.include_ignored=true. pagination.limit Standard 25 -> total_violations > len(violations) = Teilbericht.
+violations_api_v2_has_more.json
+  Quelle: docs.jfrog.com/security/reference/get-violations-v2.md: {violations[], page_info{has_more, page_size,
+          next_cursor}, total_violations nur mit include_total}. Standard-Seitengroesse 100.
+summary_api_artifact.json
+  Quelle: docs.jfrog.com/security/reference/artifact-summary.md: {artifacts[{general, issues, licenses,
+          operational_risks}], errors[]}. Der Xray-Adapter liest diese Form nicht.
+jf_audit_simple_json.json
+  Quelle: github.com/jfrog/jfrog-cli-security, utils/formats/simplejsonapi.go (struct SimpleJsonResults): Schluessel
+          vulnerabilities, securityViolations, licensesViolations, licenses, operationalRiskViolations, secrets, ...,
+          secretsViolations, iacViolations, sastViolations, errors, scansStatus - OHNE omitempty, also immer
+          vorhanden (leere Go-Slices als null). Der Xray-Adapter liest diese Form nicht (andere Feldnamen:
+          impactedPackageName, cves[].id, fixedVersions).

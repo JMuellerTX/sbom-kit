@@ -1,0 +1,23 @@
+Herkunft der Black-Duck-Fixtures: NACH VEROEFFENTLICHTEN QUELLEN NACHGEBAUT (keine Black-Duck-Instanz verfuegbar)
+===============================================================================================================
+
+Werte und URLs (.invalid) sind ausgedacht; Feldnamen und Huelle stammen aus oeffentlichen Quellen, Stand 29.11.2026.
+
+vulnerable_bom_components_v6.json  (GET /api/projects/{p}/versions/{v}/vulnerable-bom-components)
+  Quelle: github.com/blackducksoftware/blackduck-common-api, generated/view/ProjectVersionVulnerableBomComponentsView
+          (componentName, componentVersion, componentVersionName, componentVersionOriginId,
+          componentVersionOriginName, ignored, license [EIN Objekt, keine Liste], packageUrl,
+          vulnerabilityWithRemediation) und ...ItemsVulnerabilityWithRemediationView (baseScore, overallScore,
+          relatedVulnerability, remediationStatus, severity, source, vulnerabilityName, ...).
+          Huelle {totalCount, items[], appliedFilters, _meta}; Blaettern ueber limit/offset bis totalCount:
+          github.com/blackducksoftware/bd_kernel_vulns, bd_kernel_vulns/BOMClass.py get_paginated_data.
+vulnerable_bom_components_v8.json  (derselbe Endpunkt mit Accept application/vnd.blackducksoftware.bill-of-materials-8+json)
+  Quelle: bd_kernel_vulns BOMClass.get_vulns (Medientyp -8) und VulnClass.py: der Fund steht unter "vulnerability"
+          (vulnerabilityId, remediationStatus, relatedVulnerability), nicht unter "vulnerabilityWithRemediation".
+          NICHT BELEGT fuer -8: die Namen von severity und baseScore (aus der -6-Form uebernommen).
+Remediation-Status (Werte)
+  Quelle: blackduck-common-api enumeration/VulnerabilityRemediationStatusType (DUPLICATE, IGNORED, MITIGATED,
+          NEEDS_REVIEW, NEW, PATCHED, REMEDIATION_COMPLETE, REMEDIATION_REQUIRED); neuere Server zusaetzlich
+          NOT_AFFECTED, AFFECTED, UNDER_INVESTIGATION (bd_kernel_vulns README). Als "erledigt/ignoriert" wertet
+          Black Duck selbst REMEDIATION_COMPLETE, NOT_AFFECTED, MITIGATED, DUPLICATE, IGNORED, PATCHED
+          (bd_kernel_vulns VulnClass.py, Methode is_ignored).

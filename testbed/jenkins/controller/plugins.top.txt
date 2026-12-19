@@ -1,0 +1,10 @@
+# Top-level plugins of the SBOM kit Jenkins testbed. plugins.txt (full, pinned closure) is generated
+# from this list by tools/resolve_plugins.py - edit here, then regenerate.
+configuration-as-code   # JCasC: controller, agents, credentials, global env defaults
+job-dsl                 # seed job definitions inside JCasC
+workflow-aggregator     # Pipeline incl. declarative, groovy libraries, basic steps
+pipeline-model-definition
+git                     # SCM checkout of the local demo/kit repositories
+credentials-binding     # withCredentials (file/string) used by templates/Jenkinsfile.sbom
+timestamper             # options { timestamps() }
+pipeline-graph-view     # readable stage view for the demo runs

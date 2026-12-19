@@ -1,0 +1,11 @@
+sbom-kit
+Copyright 2026 JMuellerTX
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Third-Party Data
+----------------
+schema/spdx/licenses.json and schema/spdx/exceptions.json are derived from
+the SPDX License List data (v3.29.0, https://github.com/spdx/license-list-data),
+which is dedicated to the public domain under CC0-1.0.
+See schema/spdx/PROVENANCE.json for exact release metadata and SHA-256 hashes.

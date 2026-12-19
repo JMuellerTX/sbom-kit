@@ -1,0 +1,52 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:11111111-2222-4333-8444-555555555551",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "bom-ref": "subsystem-cpp-root",
+      "type": "application",
+      "name": "DemoPolyglotApp-cpp",
+      "version": "1.2.3",
+      "purl": "pkg:generic/DemoPolyglotApp-cpp@1.2.3"
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:generic/DemoPolyglotAppCore@1.2.3",
+      "type": "library",
+      "name": "DemoPolyglotAppCore",
+      "version": "1.2.3",
+      "purl": "pkg:generic/DemoPolyglotAppCore@1.2.3",
+      "properties": [
+        {
+          "name": "bsi:component:filename",
+          "value": "dist/ExampleApp.exe"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "subsystem-cpp-root",
+      "dependsOn": [
+        "pkg:generic/DemoPolyglotAppCore@1.2.3"
+      ]
+    },
+    {
+      "ref": "pkg:generic/DemoPolyglotAppCore@1.2.3",
+      "dependsOn": []
+    }
+  ],
+  "vulnerabilities": [
+    {
+      "id": "CVE-2026-0001",
+      "source": {
+        "name": "NVD"
+      },
+      "description": "Synthetic embedded vulnerability entry to demonstrate stripping by merge_sboms.py and enrich_sbom.py per BSI TR-03183-2 §3.1."
+    }
+  ]
+}

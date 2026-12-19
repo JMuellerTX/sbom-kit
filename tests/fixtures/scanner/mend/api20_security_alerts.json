@@ -1,0 +1,15 @@
+{
+  "additionalData": {"totalItems": 1, "isLastPage": true},
+  "supportToken": "example-support-token",
+  "retVal": [
+    {
+      "uuid": "00000000-0000-4000-8000-000000000003",
+      "name": "CVE-2018-18074",
+      "type": "SECURITY_VULNERABILITY",
+      "alertInfo": {"status": "IGNORED"},
+      "component": {"name": "requests-2.19.0-py2.py3-none-any.whl", "version": "2.19.0"},
+      "vulnerability": {"name": "CVE-2018-18074", "severity": "HIGH", "score": 7.5},
+      "topFix": {"fixResolution": "2.20.0"}
+    }
+  ]
+}

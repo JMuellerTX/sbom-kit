@@ -1,0 +1,184 @@
+{
+  "schema_version": "1.0",
+  "base_url_template": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>",
+  "tools": {
+    "syft": {
+      "version": "1.45.1",
+      "artifacts": {
+        "windows_amd64": {
+          "relative_path": "syft/1.45.1/windows_amd64/syft.exe",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/syft/1.45.1/windows_amd64/syft.exe",
+          "sha256": "<REPLACE_WITH_SHA256_SYFT_1_45_1_WINDOWS_AMD64>",
+          "binary_name": "syft.exe"
+        },
+        "linux_amd64": {
+          "relative_path": "syft/1.45.1/linux_amd64/syft",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/syft/1.45.1/linux_amd64/syft",
+          "sha256": "<REPLACE_WITH_SHA256_SYFT_1_45_1_LINUX_AMD64>",
+          "binary_name": "syft"
+        },
+        "linux_arm64": {
+          "relative_path": "syft/1.45.1/linux_arm64/syft",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/syft/1.45.1/linux_arm64/syft",
+          "sha256": "<REPLACE_WITH_SHA256_SYFT_1_45_1_LINUX_ARM64>",
+          "binary_name": "syft"
+        },
+        "darwin_amd64": {
+          "relative_path": "syft/1.45.1/darwin_amd64/syft",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/syft/1.45.1/darwin_amd64/syft",
+          "sha256": "<REPLACE_WITH_SHA256_SYFT_1_45_1_DARWIN_AMD64>",
+          "binary_name": "syft"
+        },
+        "darwin_arm64": {
+          "relative_path": "syft/1.45.1/darwin_arm64/syft",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/syft/1.45.1/darwin_arm64/syft",
+          "sha256": "<REPLACE_WITH_SHA256_SYFT_1_45_1_DARWIN_ARM64>",
+          "binary_name": "syft"
+        }
+      }
+    },
+    "grype": {
+      "version": "0.114.0",
+      "artifacts": {
+        "windows_amd64": {
+          "relative_path": "grype/0.114.0/windows_amd64/grype.exe",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype/0.114.0/windows_amd64/grype.exe",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_0_114_0_WINDOWS_AMD64>",
+          "binary_name": "grype.exe"
+        },
+        "linux_amd64": {
+          "relative_path": "grype/0.114.0/linux_amd64/grype",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype/0.114.0/linux_amd64/grype",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_0_114_0_LINUX_AMD64>",
+          "binary_name": "grype"
+        },
+        "linux_arm64": {
+          "relative_path": "grype/0.114.0/linux_arm64/grype",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype/0.114.0/linux_arm64/grype",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_0_114_0_LINUX_ARM64>",
+          "binary_name": "grype"
+        },
+        "darwin_amd64": {
+          "relative_path": "grype/0.114.0/darwin_amd64/grype",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype/0.114.0/darwin_amd64/grype",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_0_114_0_DARWIN_AMD64>",
+          "binary_name": "grype"
+        },
+        "darwin_arm64": {
+          "relative_path": "grype/0.114.0/darwin_arm64/grype",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype/0.114.0/darwin_arm64/grype",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_0_114_0_DARWIN_ARM64>",
+          "binary_name": "grype"
+        }
+      }
+    },
+    "cyclonedx-cli": {
+      "version": "0.27.2",
+      "artifacts": {
+        "windows_amd64": {
+          "relative_path": "cyclonedx-cli/0.27.2/windows_amd64/cyclonedx.exe",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cyclonedx-cli/0.27.2/windows_amd64/cyclonedx.exe",
+          "sha256": "<REPLACE_WITH_SHA256_CYCLONEDX_CLI_0_27_2_WINDOWS_AMD64>",
+          "binary_name": "cyclonedx.exe"
+        },
+        "linux_amd64": {
+          "relative_path": "cyclonedx-cli/0.27.2/linux_amd64/cyclonedx",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cyclonedx-cli/0.27.2/linux_amd64/cyclonedx",
+          "sha256": "<REPLACE_WITH_SHA256_CYCLONEDX_CLI_0_27_2_LINUX_AMD64>",
+          "binary_name": "cyclonedx"
+        },
+        "linux_arm64": {
+          "relative_path": "cyclonedx-cli/0.27.2/linux_arm64/cyclonedx",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cyclonedx-cli/0.27.2/linux_arm64/cyclonedx",
+          "sha256": "<REPLACE_WITH_SHA256_CYCLONEDX_CLI_0_27_2_LINUX_ARM64>",
+          "binary_name": "cyclonedx"
+        },
+        "darwin_amd64": {
+          "relative_path": "cyclonedx-cli/0.27.2/darwin_amd64/cyclonedx",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cyclonedx-cli/0.27.2/darwin_amd64/cyclonedx",
+          "sha256": "<REPLACE_WITH_SHA256_CYCLONEDX_CLI_0_27_2_DARWIN_AMD64>",
+          "binary_name": "cyclonedx"
+        },
+        "darwin_arm64": {
+          "relative_path": "cyclonedx-cli/0.27.2/darwin_arm64/cyclonedx",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cyclonedx-cli/0.27.2/darwin_arm64/cyclonedx",
+          "sha256": "<REPLACE_WITH_SHA256_CYCLONEDX_CLI_0_27_2_DARWIN_ARM64>",
+          "binary_name": "cyclonedx"
+        }
+      }
+    },
+    "cosign": {
+      "version": "2.5.3",
+      "comment": "Pinned strictly to v2.5.x (2.5.3) for offline signing with --tlog-upload=false; cosign v3.x removed offline non-tlog signing mode.",
+      "artifacts": {
+        "windows_amd64": {
+          "relative_path": "cosign/2.5.3/windows_amd64/cosign.exe",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cosign/2.5.3/windows_amd64/cosign.exe",
+          "sha256": "<REPLACE_WITH_SHA256_COSIGN_2_5_3_WINDOWS_AMD64>",
+          "binary_name": "cosign.exe"
+        },
+        "linux_amd64": {
+          "relative_path": "cosign/2.5.3/linux_amd64/cosign",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cosign/2.5.3/linux_amd64/cosign",
+          "sha256": "<REPLACE_WITH_SHA256_COSIGN_2_5_3_LINUX_AMD64>",
+          "binary_name": "cosign"
+        },
+        "linux_arm64": {
+          "relative_path": "cosign/2.5.3/linux_arm64/cosign",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cosign/2.5.3/linux_arm64/cosign",
+          "sha256": "<REPLACE_WITH_SHA256_COSIGN_2_5_3_LINUX_ARM64>",
+          "binary_name": "cosign"
+        },
+        "darwin_amd64": {
+          "relative_path": "cosign/2.5.3/darwin_amd64/cosign",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cosign/2.5.3/darwin_amd64/cosign",
+          "sha256": "<REPLACE_WITH_SHA256_COSIGN_2_5_3_DARWIN_AMD64>",
+          "binary_name": "cosign"
+        },
+        "darwin_arm64": {
+          "relative_path": "cosign/2.5.3/darwin_arm64/cosign",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/cosign/2.5.3/darwin_arm64/cosign",
+          "sha256": "<REPLACE_WITH_SHA256_COSIGN_2_5_3_DARWIN_ARM64>",
+          "binary_name": "cosign"
+        }
+      }
+    },
+    "grype-db": {
+      "version": "v6-2026-01",
+      "comment": "Air-gapped Grype vulnerability database bundle mirrored into Artifactory for offline CI scanning.",
+      "archive": true,
+      "artifacts": {
+        "windows_amd64": {
+          "relative_path": "grype-db/v6-2026-01/grype-db.tar.zst",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype-db/v6-2026-01/grype-db.tar.zst",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_DB_WINDOWS_AMD64>",
+          "binary_name": "grype-db.tar.zst"
+        },
+        "linux_amd64": {
+          "relative_path": "grype-db/v6-2026-01/grype-db.tar.zst",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype-db/v6-2026-01/grype-db.tar.zst",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_DB_LINUX_AMD64>",
+          "binary_name": "grype-db.tar.zst"
+        },
+        "linux_arm64": {
+          "relative_path": "grype-db/v6-2026-01/grype-db.tar.zst",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype-db/v6-2026-01/grype-db.tar.zst",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_DB_LINUX_ARM64>",
+          "binary_name": "grype-db.tar.zst"
+        },
+        "darwin_amd64": {
+          "relative_path": "grype-db/v6-2026-01/grype-db.tar.zst",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype-db/v6-2026-01/grype-db.tar.zst",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_DB_DARWIN_AMD64>",
+          "binary_name": "grype-db.tar.zst"
+        },
+        "darwin_arm64": {
+          "relative_path": "grype-db/v6-2026-01/grype-db.tar.zst",
+          "url": "<ARTIFACTORY_URL>/artifactory/<TOOLS_REPO>/grype-db/v6-2026-01/grype-db.tar.zst",
+          "sha256": "<REPLACE_WITH_SHA256_GRYPE_DB_DARWIN_ARM64>",
+          "binary_name": "grype-db.tar.zst"
+        }
+      }
+    }
+  }
+}

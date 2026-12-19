@@ -1,0 +1,18 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "example-enterprise-cpp-service",
+  "version-semver": "1.0.0",
+  "description": "Production runtime dependencies only at root; gtest is strictly isolated in the opt-in 'tests' feature (--x-feature=tests) so default release and SBOM builds omit it cleanly.",
+  "dependencies": [
+    "openssl",
+    "zlib"
+  ],
+  "features": {
+    "tests": {
+      "description": "Unit test framework dependencies (opt-in only; never enable for release or SBOM builds).",
+      "dependencies": [
+        "gtest"
+      ]
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "schema_version": "1.0",
+  "product": {
+    "name": "DemoPolyglotApp",
+    "group": "com.example.demo",
+    "version_source": "build/version.txt",
+    "component_type": "application",
+    "supplier": "Example Corp",
+    "author": "Example Corp Product Security",
+    "commercial_license_id": "LicenseRef-ExampleCorp-Commercial",
+    "first_party_prefixes": ["DemoPolyglotApp", "com.example.demo"],
+    "lifecycle_phase": "build",
+    "cra_class": "class_i"
+  },
+  "toolchain": {
+    "compiler": "msvc",
+    "vs_version": "2022",
+    "vctools_version": "14.44"
+  },
+  "exclude_paths": [
+    {
+      "glob": "legacy/v1_archived/**",
+      "reason": "UNMAINTAINED_LEGACY_NOT_SHIPPED",
+      "ticket": "SEC-2101",
+      "owner": "team-core",
+      "review_date": "2028-12-31",
+      "verify_not_shipped": true
+    }
+  ],
+  "excluded_dependencies": [
+    {
+      "name": "googletest",
+      "aliases": ["gtest", "gmock", "google-test"],
+      "purl": "pkg:github/google/googletest",
+      "scope": "excluded",
+      "justification": "TEST_ONLY_FRAMEWORK",
+      "path_globs": [
+        "tests/third_party/googletest/**",
+        "**/googletest/**",
+        "**/gtest/**"
+      ],
+      "verify_binary_absent": true,
+      "ticket": "SBOM-201",
+      "owner": "team-cpp"
+    }
+  ],
+  "vendored_components": [
+    {
+      "name": "paho-mqtt",
+      "version": "1.6.1",
+      "purl": "pkg:pypi/paho-mqtt@1.6.1",
+      "license": "EPL-2.0 OR BSD-3-Clause",
+      "supplier": "Eclipse Foundation",
+      "path": "vendor/paho_mqtt/__init__.py"
+    }
+  ],
+  "policy": {
+    "fail_on_severities": ["critical", "high"],
+    "only_fixed_for_hard_gate": true,
+    "prohibited_licenses": ["GPL-2.0-only", "GPL-3.0-only", "AGPL-3.0-only", "SSPL-1.0"],
+    "fail_on_operational_risk": false
+  },
+  "waivers": {
+    "security_vex": [
+      {
+        "cve": "CVE-2026-7210",
+        "purl_prefix": "pkg:generic/cpython",
+        "status": "not_affected",
+        "justification": "vulnerable_code_not_in_execute_path",
+        "impact_statement": "Exploit requires untrusted XML input via stdlib expat; runtime parses signed manifests only.",
+        "ticket": "PSIRT-441",
+        "approver": "security-lead",
+        "created_at": "2026-11-01",
+        "expires_at": "2028-12-31"
+      }
+    ],
+    "licenses": [
+      {
+        "component": "example-dual-licensed-lib",
+        "purl_prefix": "pkg:npm/example-dual-licensed-lib",
+        "detected_license": "GPL-2.0-only OR MIT",
+        "concluded_license": "MIT",
+        "justification": "Elected permissive MIT license option under dual-license terms.",
+        "ticket": "LEGAL-209",
+        "approver": "open-source-legal",
+        "created_at": "2026-11-01",
+        "expires_at": "2028-12-31"
+      }
+    ],
+    "operational_risks": [
+      {
+        "component": "legacy-xml-bridge",
+        "version": "1.4.2",
+        "risk_level": "medium",
+        "reason": "MAINTENANCE_ONLY_UPSTREAM_SCHEDULED_MIGRATION",
+        "remediation_plan": "Migrate to built-in XML parser in v2.0 release.",
+        "ticket": "ARCH-512",
+        "approver": "eng-manager",
+        "created_at": "2026-11-01",
+        "expires_at": "2028-12-31"
+      }
+    ]
+  }
+}

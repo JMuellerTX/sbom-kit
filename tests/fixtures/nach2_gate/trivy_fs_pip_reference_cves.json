@@ -1,0 +1,456 @@
+{
+ "SchemaVersion": 2,
+ "Trivy": {
+  "Version": "0.76.2"
+ },
+ "ReportID": "01a22871-1854-7f3b-99da-c367ea90613d",
+ "CreatedAt": "2026-11-29T18:53:50.1649982+01:00",
+ "ArtifactName": "t_vuln",
+ "ArtifactType": "filesystem",
+ "Results": [
+  {
+   "Target": "requirements.txt",
+   "Class": "lang-pkgs",
+   "Type": "pip",
+   "Packages": [
+    {
+     "Name": "Django",
+     "Identifier": {
+      "PURL": "pkg:pypi/django@2.0.0",
+      "UID": "499732cfbb8739e7"
+     },
+     "Version": "2.0.0",
+     "Locations": [
+      {
+       "StartLine": 1,
+       "EndLine": 1
+      }
+     ],
+     "AnalyzedBy": "pip"
+    },
+    {
+     "Name": "PyYAML",
+     "Identifier": {
+      "PURL": "pkg:pypi/pyyaml@5.3",
+      "UID": "fe2025f0c7970972"
+     },
+     "Version": "5.3",
+     "Locations": [
+      {
+       "StartLine": 4,
+       "EndLine": 4
+      }
+     ],
+     "AnalyzedBy": "pip"
+    },
+    {
+     "Name": "requests",
+     "Identifier": {
+      "PURL": "pkg:pypi/requests@2.19.0",
+      "UID": "6d59e745010602d4"
+     },
+     "Version": "2.19.0",
+     "Locations": [
+      {
+       "StartLine": 2,
+       "EndLine": 2
+      }
+     ],
+     "AnalyzedBy": "pip"
+    },
+    {
+     "Name": "urllib3",
+     "Identifier": {
+      "PURL": "pkg:pypi/urllib3@1.24.1",
+      "UID": "2b2c6725689db9c2"
+     },
+     "Version": "1.24.1",
+     "Locations": [
+      {
+       "StartLine": 3,
+       "EndLine": 3
+      }
+     ],
+     "AnalyzedBy": "pip"
+    }
+   ],
+   "Vulnerabilities": [
+    {
+     "VulnerabilityID": "CVE-2025-66418",
+     "VendorIDs": [
+      "GHSA-gm62-xv2j-4w53"
+     ],
+     "PkgName": "urllib3",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/urllib3@1.24.1",
+      "UID": "2b2c6725689db9c2"
+     },
+     "InstalledVersion": "1.24.1",
+     "FixedVersion": "2.6.0",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-66418",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory pip",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+     },
+     "Fingerprint": "sha256:8f7701ca984577ea9089b3898c5b912445a1fe117c4cb09c10e13a5e438acd98",
+     "Title": "urllib3: urllib3: Unbounded decompression chain leads to resource exhaustion",
+     "Description": "urllib3 is a user-friendly HTTP client library for Python. Starting in version 1.24 and prior to 2.6.0, the number of links in the decompression chain was unbounded allowing a malicious server to insert a virtually unlimited number of compression steps leading to high CPU usage and massive memory allocation for the decompressed data. This vulnerability is fixed in 2.6.0.",
+     "Severity": "HIGH",
+     "CweIDs": [
+      "CWE-770"
+     ],
+     "VendorSeverity": {
+      "alma": 3,
+      "amazon": 2,
+      "azure": 3,
+      "cbl-mariner": 3,
+      "ghsa": 3,
+      "nvd": 3,
+      "oracle-oval": 3,
+      "photon": 3,
+      "redhat": 3,
+      "rocky": 3,
+      "ubuntu": 2
+     },
+     "CVSS": {
+      "ghsa": {
+       "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H",
+       "V40Score": 8.9
+      },
+      "nvd": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      },
+      "redhat": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      }
+     },
+     "References": [
+      "https://access.redhat.com/errata/RHSA-2026:1087",
+      "https://access.redhat.com/errata/RHSA-2026:1254",
+      "https://access.redhat.com/security/cve/CVE-2025-66418",
+      "https://bugzilla.redhat.com/2419455",
+      "https://bugzilla.redhat.com/2419467",
+      "https://bugzilla.redhat.com/2427726",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419455",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419467",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2427726",
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66418",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66471",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-21441",
+      "https://errata.almalinux.org/8/ALSA-2026-1254.html",
+      "https://errata.rockylinux.org/RLSA-2026:1087",
+      "https://github.com/urllib3/urllib3",
+      "https://github.com/urllib3/urllib3/commit/24d7b67eac89f94e11003424bcf0d8f7b72222a8",
+      "https://github.com/urllib3/urllib3/security/advisories/GHSA-gm62-xv2j-4w53",
+      "https://linux.oracle.com/cve/CVE-2025-66418.html",
+      "https://linux.oracle.com/errata/ELSA-2026-1254.html",
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-66418",
+      "https://ubuntu.com/security/notices/USN-7927-1",
+      "https://ubuntu.com/security/notices/USN-8010-1",
+      "https://ubuntu.com/security/notices/USN-8344-1",
+      "https://www.cve.org/CVERecord?id=CVE-2025-66418",
+      "https://www.openwall.com/lists/oss-security/2025/12/05/4"
+     ],
+     "PublishedDate": "2025-12-05T16:15:51.053Z",
+     "LastModifiedDate": "2026-11-10T17:17:17.047Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2025-66471",
+     "VendorIDs": [
+      "GHSA-2xpw-w6gg-jr37"
+     ],
+     "PkgName": "urllib3",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/urllib3@1.24.1",
+      "UID": "2b2c6725689db9c2"
+     },
+     "InstalledVersion": "1.24.1",
+     "FixedVersion": "2.6.0",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-66471",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory pip",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+     },
+     "Fingerprint": "sha256:d323c6d15e263b99169b50bfa14641e0fb5c656bb8346958100d18a497106271",
+     "Title": "urllib3: urllib3 Streaming API improperly handles highly compressed data",
+     "Description": "urllib3 is a user-friendly HTTP client library for Python. Starting in version 1.0 and prior to 2.6.0, the Streaming API improperly handles highly compressed data. urllib3's streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. When streaming a compressed response, urllib3 can perform decoding or decompression based on the HTTP Content-Encoding header (e.g., gzip, deflate, br, or zstd). The library must read compressed data from the network and decompress it until the requested chunk size is met. Any resulting decompressed data that exceeds the requested amount is held in an internal buffer for the next read operation. The decompression logic could cause urllib3 to fully decode a small amount of highly compressed data in a single operation. This can result in excessive resource consumption (high CPU usage and massive memory allocation for the decompressed data.",
+     "Severity": "HIGH",
+     "CweIDs": [
+      "CWE-409"
+     ],
+     "VendorSeverity": {
+      "alma": 3,
+      "amazon": 2,
+      "azure": 3,
+      "cbl-mariner": 3,
+      "ghsa": 3,
+      "nvd": 3,
+      "oracle-oval": 3,
+      "photon": 3,
+      "redhat": 3,
+      "rocky": 3,
+      "ubuntu": 2
+     },
+     "CVSS": {
+      "ghsa": {
+       "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H",
+       "V40Score": 8.9
+      },
+      "nvd": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      },
+      "redhat": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      }
+     },
+     "References": [
+      "https://access.redhat.com/errata/RHSA-2026:1087",
+      "https://access.redhat.com/errata/RHSA-2026:1254",
+      "https://access.redhat.com/security/cve/CVE-2025-66471",
+      "https://bugzilla.redhat.com/2419455",
+      "https://bugzilla.redhat.com/2419467",
+      "https://bugzilla.redhat.com/2427726",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419455",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419467",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2427726",
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66418",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66471",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-21441",
+      "https://errata.almalinux.org/8/ALSA-2026-1254.html",
+      "https://errata.rockylinux.org/RLSA-2026:1087",
+      "https://github.com/advisories/GHSA-2xpw-w6gg-jr37",
+      "https://github.com/pypa/advisory-database/tree/main/vulns/urllib3/PYSEC-2026-1994.yaml",
+      "https://github.com/urllib3/urllib3",
+      "https://github.com/urllib3/urllib3/commit/c19571de34c47de3a766541b041637ba5f716ed7",
+      "https://github.com/urllib3/urllib3/commit/d0fde3672e4a4093f7587858dccfc298eb66e46c",
+      "https://github.com/urllib3/urllib3/security/advisories/GHSA-2xpw-w6gg-jr37",
+      "https://linux.oracle.com/cve/CVE-2025-66471.html",
+      "https://linux.oracle.com/errata/ELSA-2026-9031.html",
+      "https://nvd.nist.gov/vuln/detail/CVE-2025-66471",
+      "https://pypi.org/project/urllib3",
+      "https://ubuntu.com/security/notices/USN-7927-1",
+      "https://ubuntu.com/security/notices/USN-7927-2",
+      "https://ubuntu.com/security/notices/USN-7927-3",
+      "https://ubuntu.com/security/notices/USN-8344-1",
+      "https://ubuntu.com/security/notices/USN-8344-2",
+      "https://ubuntu.com/security/notices/USN-8344-3",
+      "https://www.cve.org/CVERecord?id=CVE-2025-66471",
+      "https://www.openwall.com/lists/oss-security/2025/12/05/4"
+     ],
+     "PublishedDate": "2025-12-05T17:16:04.4Z",
+     "LastModifiedDate": "2026-09-25T23:10:00.463Z"
+    },
+    {
+     "VulnerabilityID": "CVE-2026-21441",
+     "VendorIDs": [
+      "GHSA-38jv-5279-wg99"
+     ],
+     "PkgName": "urllib3",
+     "PkgIdentifier": {
+      "PURL": "pkg:pypi/urllib3@1.24.1",
+      "UID": "2b2c6725689db9c2"
+     },
+     "InstalledVersion": "1.24.1",
+     "FixedVersion": "2.6.3",
+     "Status": "fixed",
+     "SeveritySource": "ghsa",
+     "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-21441",
+     "DataSource": {
+      "ID": "ghsa",
+      "Name": "GitHub Security Advisory pip",
+      "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+     },
+     "Fingerprint": "sha256:c01d148901d655d8cd01d438bca35886f712103f7f1b1f0a0a9cd5f657075b8b",
+     "Title": "urllib3: urllib3 vulnerable to decompression-bomb safeguard bypass when following HTTP redirects (streaming API)",
+     "Description": "urllib3 is an HTTP client library for Python. urllib3's streaming API is designed for the efficient handling of large HTTP responses by reading the content in chunks, rather than loading the entire response body into memory at once. urllib3 can perform decoding or decompression based on the HTTP `Content-Encoding` header (e.g., `gzip`, `deflate`, `br`, or `zstd`). When using the streaming API, the library decompresses only the necessary bytes, enabling partial content consumption. Starting in version 1.22 and prior to version 2.6.3, for HTTP redirect responses, the library would read the entire response body to drain the connection and decompress the content unnecessarily. This decompression occurred even before any read methods were called, and configured read limits did not restrict the amount of decompressed data. As a result, there was no safeguard against decompression bombs. A malicious server could exploit this to trigger excessive resource consumption on the client. Applications and libraries are affected when they stream content from untrusted sources by setting `preload_content=False` when they do not disable redirects. Users should upgrade to at least urllib3 v2.6.3, in which the library does not decode content of redirect responses when `preload_content=False`. If upgrading is not immediately possible, disable redirects by setting `redirect=False` for requests to untrusted source.",
+     "Severity": "HIGH",
+     "CweIDs": [
+      "CWE-409"
+     ],
+     "VendorSeverity": {
+      "alma": 3,
+      "amazon": 3,
+      "azure": 3,
+      "cbl-mariner": 3,
+      "ghsa": 3,
+      "nvd": 3,
+      "oracle-oval": 3,
+      "photon": 3,
+      "redhat": 3,
+      "rocky": 3,
+      "ubuntu": 2
+     },
+     "CVSS": {
+      "ghsa": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V40Vector": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:H",
+       "V3Score": 7.5,
+       "V40Score": 8.9
+      },
+      "nvd": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      },
+      "redhat": {
+       "V3Vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H",
+       "V3Score": 7.5
+      }
+     },
+     "References": [
+      "https://access.redhat.com/errata/RHSA-2026:0981",
+      "https://access.redhat.com/errata/RHSA-2026:0990",
+      "https://access.redhat.com/errata/RHSA-2026:10184",
+      "https://access.redhat.com/errata/RHSA-2026:1038",
+      "https://access.redhat.com/errata/RHSA-2026:1041",
+      "https://access.redhat.com/errata/RHSA-2026:1042",
+      "https://access.redhat.com/errata/RHSA-2026:1086",
+      "https://access.redhat.com/errata/RHSA-2026:1087",
+      "https://access.redhat.com/errata/RHSA-2026:1088",
+      "https://access.redhat.com/errata/RHSA-2026:1089",
+      "https://access.redhat.com/errata/RHSA-2026:1166",
+      "https://access.redhat.com/errata/RHSA-2026:1168",
+      "https://access.redhat.com/errata/RHSA-2026:1176",
+      "https://access.redhat.com/errata/RHSA-2026:1224",
+      "https://access.redhat.com/errata/RHSA-2026:1226",
+      "https://access.redhat.com/errata/RHSA-2026:1239",
+      "https://access.redhat.com/errata/RHSA-2026:1240",
+      "https://access.redhat.com/errata/RHSA-2026:1241",
+      "https://access.redhat.com/errata/RHSA-2026:1254",
+      "https://access.redhat.com/errata/RHSA-2026:1485",
+      "https://access.redhat.com/errata/RHSA-2026:14877",
+      "https://access.redhat.com/errata/RHSA-2026:1504",
+      "https://access.redhat.com/errata/RHSA-2026:1546",
+      "https://access.redhat.com/errata/RHSA-2026:1596",
+      "https://access.redhat.com/errata/RHSA-2026:1599",
+      "https://access.redhat.com/errata/RHSA-2026:1609",
+      "https://access.redhat.com/errata/RHSA-2026:1618",
+      "https://access.redhat.com/errata/RHSA-2026:1619",
+      "https://access.redhat.com/errata/RHSA-2026:1652",
+      "https://access.redhat.com/errata/RHSA-2026:1674",
+      "https://access.redhat.com/errata/RHSA-2026:1676",
+      "https://access.redhat.com/errata/RHSA-2026:1693",
+      "https://access.redhat.com/errata/RHSA-2026:1704",
+      "https://access.redhat.com/errata/RHSA-2026:1706",
+      "https://access.redhat.com/errata/RHSA-2026:1712",
+      "https://access.redhat.com/errata/RHSA-2026:1717",
+      "https://access.redhat.com/errata/RHSA-2026:1726",
+      "https://access.redhat.com/errata/RHSA-2026:1729",
+      "https://access.redhat.com/errata/RHSA-2026:1730",
+      "https://access.redhat.com/errata/RHSA-2026:1734",
+      "https://access.redhat.com/errata/RHSA-2026:1735",
+      "https://access.redhat.com/errata/RHSA-2026:1736",
+      "https://access.redhat.com/errata/RHSA-2026:17456",
+      "https://access.redhat.com/errata/RHSA-2026:17457",
+      "https://access.redhat.com/errata/RHSA-2026:17460",
+      "https://access.redhat.com/errata/RHSA-2026:17461",
+      "https://access.redhat.com/errata/RHSA-2026:17462",
+      "https://access.redhat.com/errata/RHSA-2026:17463",
+      "https://access.redhat.com/errata/RHSA-2026:1791",
+      "https://access.redhat.com/errata/RHSA-2026:1792",
+      "https://access.redhat.com/errata/RHSA-2026:1793",
+      "https://access.redhat.com/errata/RHSA-2026:1794",
+      "https://access.redhat.com/errata/RHSA-2026:1803",
+      "https://access.redhat.com/errata/RHSA-2026:1805",
+      "https://access.redhat.com/errata/RHSA-2026:1942",
+      "https://access.redhat.com/errata/RHSA-2026:1957",
+      "https://access.redhat.com/errata/RHSA-2026:19712",
+      "https://access.redhat.com/errata/RHSA-2026:2106",
+      "https://access.redhat.com/errata/RHSA-2026:2126",
+      "https://access.redhat.com/errata/RHSA-2026:2137",
+      "https://access.redhat.com/errata/RHSA-2026:2139",
+      "https://access.redhat.com/errata/RHSA-2026:2144",
+      "https://access.redhat.com/errata/RHSA-2026:2256",
+      "https://access.redhat.com/errata/RHSA-2026:2456",
+      "https://access.redhat.com/errata/RHSA-2026:2500",
+      "https://access.redhat.com/errata/RHSA-2026:25127",
+      "https://access.redhat.com/errata/RHSA-2026:2563",
+      "https://access.redhat.com/errata/RHSA-2026:2681",
+      "https://access.redhat.com/errata/RHSA-2026:2695",
+      "https://access.redhat.com/errata/RHSA-2026:2717",
+      "https://access.redhat.com/errata/RHSA-2026:2718",
+      "https://access.redhat.com/errata/RHSA-2026:2723",
+      "https://access.redhat.com/errata/RHSA-2026:2728",
+      "https://access.redhat.com/errata/RHSA-2026:2760",
+      "https://access.redhat.com/errata/RHSA-2026:2762",
+      "https://access.redhat.com/errata/RHSA-2026:2764",
+      "https://access.redhat.com/errata/RHSA-2026:2765",
+      "https://access.redhat.com/errata/RHSA-2026:28043",
+      "https://access.redhat.com/errata/RHSA-2026:28441",
+      "https://access.redhat.com/errata/RHSA-2026:2900",
+      "https://access.redhat.com/errata/RHSA-2026:2911",
+      "https://access.redhat.com/errata/RHSA-2026:2919",
+      "https://access.redhat.com/errata/RHSA-2026:2924",
+      "https://access.redhat.com/errata/RHSA-2026:2925",
+      "https://access.redhat.com/errata/RHSA-2026:2926",
+      "https://access.redhat.com/errata/RHSA-2026:3296",
+      "https://access.redhat.com/errata/RHSA-2026:33154",
+      "https://access.redhat.com/errata/RHSA-2026:3406",
+      "https://access.redhat.com/errata/RHSA-2026:3444",
+      "https://access.redhat.com/errata/RHSA-2026:3461",
+      "https://access.redhat.com/errata/RHSA-2026:3462",
+      "https://access.redhat.com/errata/RHSA-2026:3713",
+      "https://access.redhat.com/errata/RHSA-2026:3782",
+      "https://access.redhat.com/errata/RHSA-2026:3869",
+      "https://access.redhat.com/errata/RHSA-2026:3874",
+      "https://access.redhat.com/errata/RHSA-2026:3884",
+      "https://access.redhat.com/errata/RHSA-2026:3960",
+      "https://access.redhat.com/errata/RHSA-2026:4185",
+      "https://access.redhat.com/errata/RHSA-2026:41928",
+      "https://access.redhat.com/errata/RHSA-2026:4215",
+      "https://access.redhat.com/errata/RHSA-2026:4271",
+      "https://access.redhat.com/errata/RHSA-2026:4466",
+      "https://access.redhat.com/errata/RHSA-2026:4467",
+      "https://access.redhat.com/errata/RHSA-2026:44696",
+      "https://access.redhat.com/errata/RHSA-2026:51357",
+      "https://access.redhat.com/errata/RHSA-2026:5459",
+      "https://access.redhat.com/errata/RHSA-2026:61628",
+      "https://access.redhat.com/errata/RHSA-2026:6287",
+      "https://access.redhat.com/errata/RHSA-2026:6292",
+      "https://access.redhat.com/errata/RHSA-2026:8151",
+      "https://access.redhat.com/errata/RHSA-2026:8500",
+      "https://access.redhat.com/errata/RHSA-2026:8501",
+      "https://access.redhat.com/security/cve/CVE-2026-21441",
+      "https://bugzilla.redhat.com/2419455",
+      "https://bugzilla.redhat.com/2419467",
+      "https://bugzilla.redhat.com/2427726",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419455",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2419467",
+      "https://bugzilla.redhat.com/show_bug.cgi?id=2427726",
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66418",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2025-66471",
+      "https://cve.mitre.org/cgi-bin/cvename.cgi?name=CVE-2026-21441",
+      "https://errata.almalinux.org/8/ALSA-2026-1254.html",
+      "https://errata.rockylinux.org/RLSA-2026:1087",
+      "https://github.com/urllib3/urllib3",
+      "https://github.com/urllib3/urllib3/commit/8864ac407bba8607950025e0979c4c69bc7abc7b",
+      "https://github.com/urllib3/urllib3/security/advisories/GHSA-38jv-5279-wg99",
+      "https://linux.oracle.com/cve/CVE-2026-21441.html",
+      "https://linux.oracle.com/errata/ELSA-2026-1254.html",
+      "https://lists.debian.org/debian-lts-announce/2026/01/msg00017.html",
+      "https://nvd.nist.gov/vuln/detail/CVE-2026-21441",
+      "https://security.access.redhat.com/data/csaf/v2/vex/2026/cve-2026-21441.json",
+      "https://ubuntu.com/security/notices/USN-7955-1",
+      "https://ubuntu.com/security/notices/USN-7955-2",
+      "https://ubuntu.com/security/notices/USN-8010-1",
+      "https://www.cve.org/CVERecord?id=CVE-2026-21441"
+     ],
+     "PublishedDate": "2026-01-07T22:15:44.04Z",
+     "LastModifiedDate": "2026-11-10T17:17:34.413Z"
+    }
+   ]
+  }
+ ]
+}

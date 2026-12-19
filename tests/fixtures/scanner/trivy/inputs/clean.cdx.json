@@ -1,0 +1,4 @@
+{"bomFormat":"CycloneDX","specVersion":"1.6","serialNumber":"urn:uuid:3e671687-395b-41f5-a30f-a58921a69b7a","version":1,
+ "metadata":{"component":{"type":"application","bom-ref":"pkg:generic/exampleapp@1.0.0","name":"ExampleApp","version":"1.0.0"}},
+ "components":[{"type":"library","bom-ref":"pkg:pypi/six@1.17.0","name":"six","version":"1.17.0","purl":"pkg:pypi/six@1.17.0"}],
+ "dependencies":[{"ref":"pkg:generic/exampleapp@1.0.0","dependsOn":["pkg:pypi/six@1.17.0"]}]}

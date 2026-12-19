@@ -1,0 +1,231 @@
+# Reusable GitHub Actions workflow for sbom-kit (Linux runner).
+#
+# Call from another repository via:
+#   uses: JMuellerTX/sbom-kit/.github/workflows/reusable-sbom.yml@<PINNED_COMMIT_SHA>
+#
+# Security defaults:
+# - Minimal permissions (contents: read)
+# - Actions pinned to full commit SHAs (verified from templates/github-actions-sbom.yml)
+# - No secrets on command lines or inside `run:` text
+# - Untrusted inputs reach shell code via environment variables only
+
+name: Reusable SBOM (sbom-kit)
+
+on:
+  workflow_call:
+    inputs:
+      kit_repository:
+        description: 'GitHub repository hosting sbom-kit'
+        type: string
+        default: 'JMuellerTX/sbom-kit'
+      kit_ref:
+        description: 'Pinned tag or commit SHA of sbom-kit'
+        type: string
+        default: 'main'
+      tools_lock:
+        description: 'Path inside kit dir to SHA-256 tools lockfile'
+        type: string
+        default: 'tools/sbom-kit/templates/tools-lock.github.json'
+      tools_base_url:
+        description: 'Base URL for pinned tool artifacts (empty uses lockfile URLs)'
+        type: string
+        default: 'https://github.com/anchore'
+      manifest:
+        description: 'Path to .sbom/manifest.json (auto-mode runs when absent)'
+        type: string
+        default: '.sbom/manifest.json'
+      gate_mode:
+        description: 'auto | soft | hard'
+        type: string
+        default: 'soft'
+      signing:
+        description: 'auto | required | skip'
+        type: string
+        default: 'skip'
+      allow_syft_fallback:
+        description: 'Allow Syft fallback when native ecosystem resolver is unavailable'
+        type: boolean
+        default: true
+      allow_nothing_audited:
+        description: 'Treat repos without recognized CI/build file as warning instead of exit 2'
+        type: boolean
+        default: false
+      build_command:
+        description: 'Optional product build command executed before SBOM generation'
+        type: string
+        default: ''
+      skip_grype:
+        description: 'Skip Grype vulnerability scan'
+        type: boolean
+        default: false
+      runs_on_json:
+        description: 'JSON runner label string or array'
+        type: string
+        default: '"ubuntu-24.04"'
+      retention_days:
+        description: 'Artifact retention in days'
+        type: number
+        default: 30
+    secrets:
+      SBOM_KIT_TOKEN:
+        required: false
+      SBOM_COSIGN_KEY:
+        required: false
+      SBOM_COSIGN_PASSWORD:
+        required: false
+      SBOM_DT_API_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sbom:
+    name: SBOM generate, scan, gate
+    runs-on: ${{ fromJSON(inputs.runs_on_json) }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      SBOMKIT_CI: github
+      SBOMKIT_OUT_DIR: build_sbom
+      SBOMKIT_KIT_DIR: tools/sbom-kit
+      SBOMKIT_MANIFEST: ${{ inputs.manifest }}
+      SBOMKIT_ARTIFACT: auto
+      SBOMKIT_BUILD_ID: ${{ github.run_number }}
+      SBOMKIT_BUILD_COMMAND: ${{ inputs.build_command }}
+      SBOMKIT_ALLOW_SYFT_FALLBACK: ${{ inputs.allow_syft_fallback && '1' || '0' }}
+      SBOMKIT_ALLOW_NOTHING_AUDITED: ${{ inputs.allow_nothing_audited && '1' || '0' }}
+      SBOMKIT_SKIP_GRYPE: ${{ inputs.skip_grype && '1' || '0' }}
+      SBOMKIT_SIGNING: ${{ inputs.signing }}
+      SBOMKIT_PUBLISH_MODE: archive
+      SBOMKIT_TOOLS_LOCK: ${{ inputs.tools_lock }}
+      SBOMKIT_TOOLS_BASE_URL: ${{ inputs.tools_base_url }}
+
+    steps:
+      - name: 0. Resolve gate mode
+        env:
+          INPUT_GATE_MODE: ${{ inputs.gate_mode }}
+        run: |
+          mode="${INPUT_GATE_MODE:-soft}"
+          case "$mode" in
+            auto|soft|hard) ;;
+            *) echo "::error::gate_mode='$mode' must be auto, soft or hard"; exit 2 ;;
+          esac
+          case "$SBOMKIT_SIGNING" in
+            auto|required|skip) ;;
+            *) echo "::error::signing='$SBOMKIT_SIGNING' must be auto, required or skip"; exit 2 ;;
+          esac
+          regex='^(main|master|release/.+)$'
+          release=0
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            release=1
+          elif [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [[ "$GITHUB_REF_NAME" =~ $regex ]]; then
+            release=1
+          fi
+          hard=0
+          if [ "$mode" = "hard" ] || { [ "$mode" = "auto" ] && [ "$release" = "1" ]; }; then hard=1; fi
+          echo "SBOMKIT_GATE_HARD=$hard" >> "$GITHUB_ENV"
+          echo "SBOM settings: gate=$([ "$hard" = 1 ] && echo hard || echo soft) (mode=$mode, release=$release), signing=$SBOMKIT_SIGNING"
+
+      - name: 1a. Checkout product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 1b. Checkout SBOM kit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.kit_repository }}
+          ref: ${{ inputs.kit_ref }}
+          token: ${{ secrets.SBOM_KIT_TOKEN || github.token }}
+          path: ${{ env.SBOMKIT_KIT_DIR }}
+          persist-credentials: false
+
+      - name: 1c. Check kit entry points
+        run: |
+          if [ ! -f "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" ]; then
+            echo "::error::SBOM kit not found in '$SBOMKIT_KIT_DIR'"
+            exit 2
+          fi
+
+      - name: 2. Bootstrap pinned tools (SHA-256 verified)
+        run: |
+          cache="$RUNNER_TEMP/sbomkit-tools"
+          python3 "$SBOMKIT_KIT_DIR/scripts/bootstrap_tools.py" \
+            --lockfile "$SBOMKIT_TOOLS_LOCK" \
+            --cache-dir "$cache" \
+            --source url \
+            --base-url "$SBOMKIT_TOOLS_BASE_URL" \
+            --out-json "$cache/tools.json"
+          python3 -I -c 'import json, os, sys; d = json.load(open(sys.argv[1])); print("\n".join(sorted({os.path.dirname(t["path"]) for t in d["tools"].values()})))' "$cache/tools.json" >> "$GITHUB_PATH"
+
+      - name: 3. Optional product build
+        if: ${{ env.SBOMKIT_BUILD_COMMAND != '' }}
+        run: bash -c "$SBOMKIT_BUILD_COMMAND"
+
+      - name: 4. SBOM kit - generate and scan
+        id: generate
+        run: bash "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" generate
+
+      - name: 5. SBOM kit - sign (cosign, offline)
+        if: ${{ env.SBOMKIT_SIGNING != 'skip' }}
+        env:
+          COSIGN_KEY_PEM: ${{ secrets.SBOM_COSIGN_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.SBOM_COSIGN_PASSWORD }}
+        run: |
+          if [ -n "$COSIGN_KEY_PEM" ]; then
+            umask 077
+            keyfile="$(mktemp "$RUNNER_TEMP/cosign.XXXXXX")"
+            trap 'rm -f "$keyfile"' EXIT
+            printf '%s' "$COSIGN_KEY_PEM" > "$keyfile"
+            export COSIGN_KEY="$keyfile"
+          else
+            if [ "$SBOMKIT_SIGNING" = "required" ] || { [ "$SBOMKIT_SIGNING" = "auto" ] && [ "$SBOMKIT_GATE_HARD" = "1" ]; }; then
+              echo "::error::SBOM signing is required but no cosign key secret is available."
+              exit 1
+            fi
+            echo "::notice::SBOM signing skipped (no cosign key, soft gate)."
+            exit 0
+          fi
+          unset COSIGN_KEY_PEM
+          bash "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" sign
+
+      - name: 5b. SBOM kit - deliver SBOM into delivery folder
+        if: ${{ steps.generate.outcome == 'success' }}
+        run: bash "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" deliver-sbom
+
+      - name: 6. Upload SBOM evidence artifact
+        if: ${{ !cancelled() && steps.generate.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ github.run_number }}-${{ github.run_attempt }}
+          path: |
+            ${{ env.SBOMKIT_OUT_DIR }}/
+            !${{ env.SBOMKIT_OUT_DIR }}/.sbomkit-archive/
+          retention-days: ${{ inputs.retention_days }}
+          if-no-files-found: error
+
+      - name: 7. SBOM kit - policy gate
+        if: ${{ !cancelled() && steps.generate.outcome == 'success' }}
+        run: |
+          rc=0
+          bash "$SBOMKIT_KIT_DIR/scripts/sbomkit_ci.sh" gate || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            echo "SBOM policy gate: PASS (hard criteria met)."
+            exit 0
+          fi
+          if [ "$SBOMKIT_GATE_HARD" = "1" ]; then
+            echo "::error::SBOM policy gate FAILED on hard gate (exit $rc)."
+            exit "$rc"
+          fi
+          if [ "$rc" -eq 1 ]; then
+            echo "::warning::SBOM policy gate: unwaived breach (exit 1); soft gate, job stays green."
+            exit 0
+          fi
+          echo "::error::SBOM policy gate: nothing verified or integrity failure (exit $rc)."
+          exit "$rc"

@@ -1,0 +1,45 @@
+{
+  "totalCount": 2,
+  "items": [
+    {
+      "componentName": "requests",
+      "componentVersion": "https://blackduck.example.invalid/api/components/0001/versions/0002",
+      "componentVersionName": "2.19.0",
+      "componentVersionOriginId": "requests/2.19.0",
+      "componentVersionOriginName": "pypi",
+      "packageUrl": "pkg:pypi/requests@2.19.0",
+      "ignored": false,
+      "license": {"licenseDisplay": "Apache License 2.0", "licenses": [{"licenseDisplay": "Apache License 2.0", "spdxId": "Apache-2.0"}]},
+      "vulnerabilityWithRemediation": {
+        "vulnerabilityName": "CVE-2018-18074",
+        "description": "Requests before 2.20.0 sends an HTTP Authorization header to an http URI upon redirect",
+        "baseScore": 7.5,
+        "overallScore": 7.5,
+        "severity": "HIGH",
+        "source": "NVD",
+        "remediationStatus": "MITIGATED",
+        "relatedVulnerability": "https://blackduck.example.invalid/api/vulnerabilities/BDSA-2018-0001"
+      },
+      "_meta": {"href": "https://blackduck.example.invalid/api/projects/p/versions/v/vulnerable-bom-components/1"}
+    },
+    {
+      "componentName": "urllib3",
+      "componentVersionName": "1.24.1",
+      "componentVersionOriginId": "urllib3/1.24.1",
+      "componentVersionOriginName": "pypi",
+      "packageUrl": "pkg:pypi/urllib3@1.24.1",
+      "ignored": false,
+      "license": {"licenseDisplay": "MIT License", "licenses": [{"licenseDisplay": "MIT License", "spdxId": "MIT"}]},
+      "vulnerabilityWithRemediation": {
+        "vulnerabilityName": "CVE-2019-11324",
+        "baseScore": 7.5,
+        "overallScore": 7.5,
+        "severity": "HIGH",
+        "source": "NVD",
+        "remediationStatus": "NEW"
+      }
+    }
+  ],
+  "appliedFilters": [],
+  "_meta": {"href": "https://blackduck.example.invalid/api/projects/p/versions/v/vulnerable-bom-components"}
+}

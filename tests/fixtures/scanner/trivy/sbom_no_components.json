@@ -1,0 +1,10 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a22871-a283-725b-8a82-5b8c45abfce6",
+  "CreatedAt": "2026-11-29T18:54:25.5391545+01:00",
+  "ArtifactName": "t_sbom\\nocomp.cdx.json",
+  "ArtifactType": "cyclonedx"
+}

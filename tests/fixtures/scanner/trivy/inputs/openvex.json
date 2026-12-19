@@ -1,0 +1,2 @@
+{"@context":"https://openvex.dev/ns/v0.2.0","@id":"https://example.invalid/vex/1","author":"Example Security","timestamp":"2026-11-29T10:00:00Z","version":1,
+ "statements":[{"vulnerability":{"name":"CVE-2018-18074"},"products":[{"@id":"pkg:pypi/requests@2.19.0"}],"status":"not_affected","justification":"vulnerable_code_not_in_execute_path"}]}

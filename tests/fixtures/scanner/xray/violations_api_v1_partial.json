@@ -1,0 +1,18 @@
+{
+  "total_violations": 2,
+  "violations": [
+    {
+      "description": "Requests before 2.20.0 sends an HTTP Authorization header to an http URI upon redirect",
+      "severity": "High",
+      "type": "Security",
+      "infected_components": ["pypi://requests:2.19.0"],
+      "created": "2026-11-28T10:00:00Z",
+      "watch_name": "example-watch",
+      "issue_id": "XRAY-000001",
+      "violation_details_url": "https://xray.example.invalid/ui/violations/1",
+      "impacted_artifacts": ["default/example-repo/exampleapp-1.0.0.whl"],
+      "applicability": null,
+      "is_ignored": true
+    }
+  ]
+}

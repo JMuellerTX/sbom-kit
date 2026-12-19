@@ -1,0 +1,34 @@
+{
+  "totalCount": 1,
+  "projectName": "DemoPolyglotApp",
+  "versionName": "1.2.3",
+  "items": [
+    {
+      "componentName": "legacy-xml-bridge",
+      "componentVersionName": "1.4.2",
+      "risk_level": "medium",
+      "reason": "MAINTENANCE_ONLY_UPSTREAM_SCHEDULED_MIGRATION",
+      "origins": [
+        {
+          "externalId": "legacy-xml-bridge:1.4.2"
+        }
+      ],
+      "operationalRiskProfile": {
+        "counts": [
+          {
+            "countType": "HIGH",
+            "count": 0
+          },
+          {
+            "countType": "MEDIUM",
+            "count": 1
+          },
+          {
+            "countType": "LOW",
+            "count": 0
+          }
+        ]
+      }
+    }
+  ]
+}

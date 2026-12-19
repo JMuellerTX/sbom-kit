@@ -1,0 +1,41 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "DemoPolyglotApp",
+  "ArtifactType": "filesystem",
+  "Results": [
+    {
+      "Target": "runtime/python",
+      "Class": "lang-pkgs",
+      "Type": "python-pkg",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2026-7210",
+          "PkgName": "cpython",
+          "InstalledVersion": "3.14.5",
+          "FixedVersion": "3.14.6",
+          "Severity": "HIGH",
+          "PkgIdentifier": {
+            "PURL": "pkg:generic/cpython@3.14.5"
+          }
+        }
+      ]
+    },
+    {
+      "Target": "frontend/package-lock.json",
+      "Class": "lang-pkgs",
+      "Type": "npm",
+      "Licenses": [
+        {
+          "Severity": "HIGH",
+          "Category": "restricted",
+          "PkgName": "example-dual-licensed-lib",
+          "FilePath": "frontend/package-lock.json",
+          "Name": "GPL-2.0-only OR MIT",
+          "PkgIdentifier": {
+            "PURL": "pkg:npm/example-dual-licensed-lib@1.2.3"
+          }
+        }
+      ]
+    }
+  ]
+}

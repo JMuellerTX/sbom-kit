@@ -1,0 +1,20 @@
+Herkunft der Mend-Fixtures: NACH VEROEFFENTLICHTER DOKU NACHGEBAUT (keine Mend-Instanz verfuegbar)
+===================================================================================================
+
+Werte sind ausgedacht; Feldnamen und Huelle stammen aus der oeffentlichen API-Doku, Stand 29.11.2026.
+
+api14_project_vulnerability_report.json
+  Quelle: api-docs.mend.io/1.4/reports-api-synchronous, getProjectVulnerabilityReport (format json): {vulnerabilities[]}
+          mit name, type, severity, score, cvss3_severity, cvss3_score, ..., library{name, artifactId, version,
+          groupId, ...}, topFix{..., fixResolution, message}. "severity"/"score" sind die CVSS-v2-Werte,
+          "cvss3_severity"/"cvss3_score" die CVSS-v3-Werte (api-docs.mend.io/1.4/alerts-api). Kein Ignore-Vermerk im
+          Beispiel. "fixResolutionText" kommt in dieser Form nicht vor.
+api14_project_inventory_report.json
+  Quelle: wie oben, getProjectInventoryReport (format json): {libraries[]} mit name, artifactId, version, groupId,
+          licenses[{name, references}] - ohne vulnerabilities.
+api20_security_alerts.json
+  Quelle: api-docs.mend.io/sca/2.0/alerts-project/getsecurityvulnerabilityalerts.md: {additionalData{totalItems,
+          isLastPage}, supportToken, retVal[]}, alertInfo.status ACTIVE|IGNORED|LIBRARY_REMOVED|LIBRARY_IN_HOUSE|
+          LIBRARY_WHITELIST. Der Mend-Adapter liest diese Form nicht.
+NICHT BELEGT: die Form libraries[].vulnerabilities[] (mit topFix), die der Adapter ebenfalls liest, und das Feld
+"ignored" an Mend-Funden - in keiner gefundenen oeffentlichen Quelle.

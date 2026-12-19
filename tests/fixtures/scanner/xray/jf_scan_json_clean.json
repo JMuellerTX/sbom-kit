@@ -1,0 +1,8 @@
+[
+  {
+    "scan_id": "11111111-2222-4333-8444-666666666666",
+    "component_id": "pypi://exampleapp:1.0.0",
+    "package_type": "pypi",
+    "status": "completed"
+  }
+]

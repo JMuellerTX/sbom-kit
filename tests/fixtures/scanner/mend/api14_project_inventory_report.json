@@ -1,0 +1,19 @@
+{
+  "libraries": [
+    {
+      "keyUuid": "00000000-0000-4000-8000-000000000002",
+      "type": "python",
+      "productName": "example-product",
+      "projectName": "exampleapp",
+      "description": "Python 2 and 3 compatibility utilities",
+      "directDependency": true,
+      "matchType": "Exact Match",
+      "sha1": "0000000000000000000000000000000000000000",
+      "name": "six",
+      "artifactId": "six-1.17.0-py2.py3-none-any.whl",
+      "version": "1.17.0",
+      "groupId": "six",
+      "licenses": [{"name": "MIT", "references": []}]
+    }
+  ]
+}
